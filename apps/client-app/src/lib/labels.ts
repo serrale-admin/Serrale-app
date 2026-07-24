@@ -298,13 +298,15 @@ export interface Labels {
   search: {
     noMatch: string; // {q}
   };
-  bookmarks: {
+    bookmarks: {
     emptyTitle: string;
     emptyText: string;
     loginTitle: string;
     loginText: string;
     removedToast: string;
     savedToast: string;
+    /** Toast when server bookmark sync fails (includes retry action). */
+    syncFailed: string;
   };
   activity: {
     screenTitle: string;
@@ -373,6 +375,8 @@ export interface Labels {
     deleteToast: string;
     editProfile: string;
     phoneReadOnly: string;
+    siraAssistant: string;
+    siraAssistantHint: string;
   };
   language: {
     default: string;
@@ -529,6 +533,50 @@ export interface Labels {
   splash: {
     tagline: string;
     preparing: string;
+  };
+  sira: {
+    name: string;
+    role: string;
+    open: string;
+    close: string;
+    tapHint: string;
+    move: string;
+    moveHint: string;
+    progress: string; // {current}, {total}
+    back: string;
+    next: string;
+    skip: string;
+    onboarding: [
+      { title: string; body: string },
+      { title: string; body: string },
+      { title: string; body: string },
+    ];
+    capabilities: [string, string, string];
+    route: {
+      home: string;
+      search: string;
+      request: string;
+      profile: string;
+      provider: string;
+      saved: string;
+      help: string;
+      settings: string;
+      activity: string;
+    };
+    action: {
+      findServices: string;
+      requestHelp: string;
+      tryAgain: string;
+      reportProblem: string;
+      disable: string;
+    };
+    inline: {
+      profileTitle: string;
+      profileGuest: string;
+      profileMember: string;
+      profileGuestAction: string;
+      profileMemberAction: string;
+    };
   };
   home: {
     browseNear: string; // {area}
@@ -998,6 +1046,7 @@ export function labelsFor(lang: Lang): Labels {
         : 'Saved providers belong to your account. Sign in to view or bookmark them.',
       removedToast: am ? 'ከተቀመጡ ተወግዷል' : 'Removed from saved',
       savedToast: am ? 'ወደ ዕልባቶች ተቀምጧል' : 'Saved to bookmarks',
+      syncFailed: am ? 'ዕልባት ማስቀመጥ አልተቻለም' : "Couldn't save bookmark",
     },
     activity: {
       screenTitle: am ? 'ጥያቄዎቼ' : 'My requests',
@@ -1019,7 +1068,7 @@ export function labelsFor(lang: Lang): Labels {
       permanent: am ? 'ቋሚ' : 'Permanent',
       viewMyRequests: am ? 'ጥያቄዎቼን ተመልከት' : 'View my requests',
       displayStatus: {
-        submitted: am ? 'ተልኳል' : 'Submitted',
+        submitted: am ? 'በምርመራ ላይ' : 'Under review',
         in_progress: am ? 'በሂደት ላይ' : 'In progress',
         closed: am ? 'ተዘግቷል' : 'Closed',
         unavailable: am ? 'አልተገኘም' : 'Unavailable',
@@ -1081,6 +1130,10 @@ export function labelsFor(lang: Lang): Labels {
       deleteToast: am ? 'ለመሰረዝ ድጋፍን ያግኙ' : 'Contact support to delete',
       editProfile: am ? 'መገለጫ አርትዕ' : 'Edit profile',
       phoneReadOnly: am ? 'በ OTP የተረጋገጠ' : 'Verified by OTP',
+      siraAssistant: am ? 'ሲራ ረዳት' : 'Sira assistant',
+      siraAssistantHint: am
+        ? 'በመተግበሪያው ውስጥ አገባባዊ ምክሮችንና የስህተት እርዳታን ያሳይ'
+        : 'Show contextual tips and error help across the app',
     },
     language: {
       default: am ? 'ነባሪ' : 'Default',
@@ -1280,6 +1333,91 @@ export function labelsFor(lang: Lang): Labels {
     splash: {
       tagline: am ? 'የታመኑ የአካባቢ አገልግሎቶች' : 'Trusted local services',
       preparing: am ? 'አካባቢዎን በማዘጋጀት ላይ…' : 'Preparing your area…',
+    },
+    sira: {
+      name: am ? 'ሲራ' : 'Sira',
+      role: am ? 'የሰራሌ መመሪያዎ' : 'Your SERRALE guide',
+      open: am ? 'የሲራን እርዳታ ክፈት' : "Open Sira's help",
+      close: am ? 'ሲራን አሳንስ' : 'Minimize Sira',
+      tapHint: am ? 'ሲራን ጠይቅ' : 'Ask Sira',
+      move: am ? 'ሲራን ክፈት ወይም አንቀሳቅስ' : 'Open or move Sira',
+      moveHint: am ? 'ለመክፈት ይንኩ፣ ለማንቀሳቀስ ይጎትቱ' : 'Tap to open, or drag to move',
+      progress: am ? '{current} ከ{total}' : '{current} of {total}',
+      back: am ? 'ተመለስ' : 'Back',
+      next: am ? 'ቀጣይ' : 'Next',
+      skip: am ? 'መግቢያውን ዝለል' : 'Skip intro',
+      onboarding: [
+        {
+          title: am ? 'ከሲራ ጋር ይተዋወቁ' : 'Meet Sira',
+          body: am
+            ? 'የታመኑ የአካባቢ አገልግሎቶችን በቀላሉ እንዲያገኙ ለመርዳት እዚህ ነኝ።'
+            : "I'm here to help you find trusted local services without slowing you down.",
+        },
+        {
+          title: am ? 'የሚፈልጉትን ይምረጡ' : 'Choose what you need',
+          body: am
+            ? 'አገልግሎትና አካባቢዎን ይምረጡ። በአቅራቢያዎ ያሉ ባለሙያዎችን አሳይዎታለሁ።'
+            : "Pick a service and your area. I'll point you to nearby providers.",
+        },
+        {
+          title: am ? 'ባለሙያዎችን በቀጥታ ያግኙ' : 'Contact providers directly',
+          body: am
+            ? 'ዝግጁ ሲሆኑ ይደውሉ ወይም WhatsApp ይጠቀሙ። ሰራሌ ግንኙነቱን ቀጥተኛ ያደርጋል።'
+            : 'Call or WhatsApp a provider when you are ready. SERRALE keeps contact direct.',
+        },
+      ],
+      capabilities: [
+        am ? 'በአቅራቢያዎ የታመኑ ባለሙያዎችን ያግኙ' : 'Find trusted providers near you',
+        am ? 'የሚፈልጉትን እርዳታ ይጠይቁ' : 'Post a clear service request',
+        am ? 'በስልክ ወይም WhatsApp በቀጥታ ያግኙ' : 'Call or WhatsApp providers directly',
+      ],
+      route: {
+        home: am
+          ? 'የሚፈልጉትን ይንገሩኝ፤ ወደ ትክክለኛው አገልግሎት እመራዎታለሁ።'
+          : "Tell me what you need and I'll point you to the right service.",
+        search: am
+          ? 'አገልግሎት ወይም ባለሙያ ይምረጡ። መደወል፣ WhatsApp መጠቀም ወይም እርዳታ መጠየቅ ይችላሉ።'
+          : 'Choose a service or provider. You can call, WhatsApp, or request help.',
+        request: am
+          ? 'የሚፈልጉትን አገልግሎትና አካባቢ ያስገቡ። መግለጫውን አጭርና ግልጽ ያድርጉ።'
+          : 'Share the service and area you need. Keep the description short and clear.',
+        profile: am
+          ? 'መገለጫዎን፣ ጥያቄዎችዎንና የተቀመጠ መረጃዎን እዚህ ይመልከቱ።'
+          : 'Review your profile, requests, and saved information here.',
+        provider: am
+          ? 'መረጃውንና የቀድሞ ሥራዎችን ይመልከቱ፤ ዝግጁ ሲሆኑ በቀጥታ ያግኙ።'
+          : 'Review the details and past work, then contact the provider directly.',
+        saved: am
+          ? 'የተቀመጡ ባለሙያዎችንና ጥያቄዎችን እዚህ ያገኛሉ።'
+          : 'Your saved providers and service requests stay organized here.',
+        help: am
+          ? 'ለችግር መፍትሄ፣ የደህንነት ምክር ወይም ተጨማሪ እርዳታ እመራዎታለሁ።'
+          : 'I can guide you to troubleshooting, safety advice, or more support.',
+        settings: am
+          ? 'ቋንቋዎንና የመተግበሪያ ምርጫዎችዎን እዚህ ያስተካክሉ።'
+          : 'Adjust your language and app preferences here.',
+        activity: am
+          ? 'አዲስ ማሳወቂያዎችና የተጋሩ ጥያቄዎች እዚህ ይታያሉ።'
+          : 'New notifications and shared requests appear here.',
+      },
+      action: {
+        findServices: am ? 'አገልግሎቶችን ፈልግ' : 'Find services',
+        requestHelp: am ? 'እርዳታ ጠይቅ' : 'Request help',
+        tryAgain: am ? 'እንደገና ሞክር' : 'Try again',
+        reportProblem: am ? 'ችግር ሪፖርት አድርግ' : 'Report a problem',
+        disable: am ? 'ሲራን አጥፋ' : 'Turn off Sira',
+      },
+      inline: {
+        profileTitle: am ? 'ከሲራ የተሰጠ ምክር' : 'A tip from Sira',
+        profileGuest: am
+          ? 'መለያ ሲከፍቱ ጥያቄዎችዎንና የተቀመጡ ባለሙያዎችን በአንድ ቦታ ያገኛሉ።'
+          : 'Sign in to keep requests and saved providers together.',
+        profileMember: am
+          ? 'የተቀመጡ ባለሙያዎችንና የአገልግሎት ጥያቄዎችዎን ከዚህ ያስተዳድሩ።'
+          : 'Manage saved providers and service requests from your profile.',
+        profileGuestAction: am ? 'ግባ' : 'Sign in',
+        profileMemberAction: am ? 'የተቀመጡትን ክፈት' : 'Open saved',
+      },
     },
     home: {
       browseNear: am ? 'በ{area} አካባቢ ያሉ ባለሙያዎችን ያስሱ' : 'Browse providers near {area}',

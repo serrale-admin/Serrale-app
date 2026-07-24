@@ -19,6 +19,29 @@ export function useProviderActions() {
 
   const open = useCallback((id: string) => router.push(`/provider/${id}`), [router]);
 
+  const syncBookmark = useCallback(
+    async (id: string, nextSaved: boolean, wasSaved: boolean) => {
+      try {
+        if (nextSaved) await saveProviderBookmark(id);
+        else await unsaveProviderBookmark(id);
+        showToast(
+          nextSaved ? labels.bookmarks.savedToast : labels.bookmarks.removedToast,
+          'ph-bookmark-simple',
+        );
+      } catch {
+        patchSaved(id, wasSaved);
+        showToast(labels.bookmarks.syncFailed, 'ph-warning-circle', {
+          actionLabel: labels.errors.retry,
+          onAction: () => {
+            patchSaved(id, nextSaved);
+            void syncBookmark(id, nextSaved, wasSaved);
+          },
+        });
+      }
+    },
+    [patchSaved, showToast, labels],
+  );
+
   const save = useCallback(
     (id: string) => {
       if (!loggedIn) {
@@ -34,21 +57,9 @@ export function useProviderActions() {
       const wasSaved = isSaved(id);
       const nextSaved = !wasSaved;
       patchSaved(id, nextSaved);
-      void (async () => {
-        try {
-          if (nextSaved) await saveProviderBookmark(id);
-          else await unsaveProviderBookmark(id);
-          showToast(
-            nextSaved ? labels.bookmarks.savedToast : labels.bookmarks.removedToast,
-            'ph-bookmark-simple',
-          );
-        } catch {
-          patchSaved(id, wasSaved);
-          showToast(labels.common.refreshFailed, 'ph-warning-circle');
-        }
-      })();
+      void syncBookmark(id, nextSaved, wasSaved);
     },
-    [loggedIn, isSaved, patchSaved, showToast, router, labels],
+    [loggedIn, isSaved, patchSaved, syncBookmark, router, labels],
   );
 
   const call = useCallback((p: Provider) => openCall(p), [openCall]);

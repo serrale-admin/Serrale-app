@@ -30,6 +30,8 @@ const emptyFilters = (): Filters => ({
 interface Toast {
   text: string;
   icon: string;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 interface AppState {
@@ -119,7 +121,11 @@ interface AppState {
 
   // transient toast
   toast: Toast | null;
-  showToast(text: string, icon?: string): void;
+  showToast(
+    text: string,
+    icon?: string,
+    opts?: { actionLabel?: string; onAction?: () => void; durationMs?: number },
+  ): void;
   hideToast(): void;
 }
 
@@ -291,10 +297,18 @@ export const useAppStore = create<AppState>()(
       },
 
       toast: null,
-      showToast: (text, icon = 'ph-check-circle') => {
+      showToast: (text, icon = 'ph-check-circle', opts) => {
         if (toastTimer) clearTimeout(toastTimer);
-        set({ toast: { text, icon } });
-        toastTimer = setTimeout(() => set({ toast: null }), 2200);
+        set({
+          toast: {
+            text,
+            icon,
+            actionLabel: opts?.actionLabel,
+            onAction: opts?.onAction,
+          },
+        });
+        const duration = opts?.onAction ? (opts.durationMs ?? 5000) : (opts?.durationMs ?? 2200);
+        toastTimer = setTimeout(() => set({ toast: null }), duration);
       },
       hideToast: () => {
         if (toastTimer) clearTimeout(toastTimer);

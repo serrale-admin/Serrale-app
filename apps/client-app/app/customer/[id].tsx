@@ -11,6 +11,7 @@ import ScreenHeader from '../../src/components/ScreenHeader';
 import { SkeletonProviderList } from '../../src/components/Skeleton';
 import { generateRequestId } from '../../src/lib/request-policy';
 import { useLabels } from '../../src/lib/labels';
+import { reviewErrorMessage } from '../../src/lib/reviewSubmitErrors';
 import { colors, fonts, radius } from '../../src/lib/theme';
 import { useAppStore } from '../../src/store/appStore';
 
@@ -49,7 +50,24 @@ export default function CustomerTrustScreen() {
       void qc.invalidateQueries({ queryKey: ['customer-trust', customerId] });
       void qc.invalidateQueries({ queryKey: ['customer-review-eligibility', customerId] });
     },
-    onError: () => showToast(labels.errors.unknownMessage, 'ph-warning-circle'),
+    onError: (err) => {
+      showToast(
+        reviewErrorMessage(err, {
+          ctaSignIn: labels.rating.ctaSignIn,
+          errorGeneric: labels.rating.errorGeneric,
+          errorVelocity: labels.rating.errorVelocity,
+          errorComment: labels.rating.errorComment,
+          errorRateLimited: labels.rating.errorRateLimited,
+          errorAlready: labels.rating.errorAlready,
+          errorUnavailable: labels.rating.errorUnavailable,
+          errorSelfRating: labels.rating.errorSelfRating,
+          errorNeedContact: labels.rating.errorNeedContact,
+          errorReviewTooSoon: labels.rating.errorReviewTooSoon,
+          connectionMessage: labels.errors.connectionMessage,
+        }),
+        'ph-warning-circle',
+      );
+    },
   });
 
   const report = () => {
@@ -105,7 +123,7 @@ export default function CustomerTrustScreen() {
               {eligibility.data?.status === 'already_rated' ? (
                 <Text style={styles.meta}>You already rated this client.</Text>
               ) : eligibility.data?.status === 'need_contact' ? (
-                <Text style={styles.meta}>Contact them via Call or WhatsApp first.</Text>
+                <Text style={styles.meta}>{labels.rating.needContactHint}</Text>
               ) : (
                 <>
                   <View style={styles.stars}>

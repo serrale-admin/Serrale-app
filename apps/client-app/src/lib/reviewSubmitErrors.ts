@@ -9,6 +9,8 @@ export type ReviewErrorLabels = {
   errorAlready: string;
   errorUnavailable: string;
   errorSelfRating: string;
+  errorNeedContact: string;
+  errorReviewTooSoon: string;
   connectionMessage: string;
 };
 
@@ -36,6 +38,8 @@ export function reviewErrorMessage(
   if (code === 'REVIEW_VELOCITY_LIMITED') return labels.errorVelocity;
   if (code === 'COMMENT_REJECTED') return labels.errorComment;
   if (code === 'SELF_RATING_FORBIDDEN') return labels.errorSelfRating;
+  if (code === 'NEED_CONTACT') return labels.errorNeedContact;
+  if (code === 'REVIEW_TOO_SOON') return labels.errorReviewTooSoon;
   if (status === 429 || code.includes('RATE_LIMITED')) return labels.errorRateLimited;
 
   if (status === 401 || code === 'UNAUTHORIZED' || code === 'SESSION_EXPIRED') {

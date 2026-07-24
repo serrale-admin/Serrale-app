@@ -10,6 +10,8 @@ const labels = {
   errorAlready: 'Already rated.',
   errorUnavailable: 'Ratings are temporarily unavailable.',
   errorSelfRating: 'You cannot rate your own listing.',
+  errorNeedContact: 'Contact them before rating.',
+  errorReviewTooSoon: 'Wait a moment after contacting them.',
   connectionMessage: 'Connection problem.',
 };
 
@@ -29,6 +31,15 @@ describe('reviewErrorMessage', () => {
     );
     expect(reviewErrorMessage(new HttpError(403, 'x', 'SELF_RATING_FORBIDDEN'), labels)).toBe(
       labels.errorSelfRating,
+    );
+  });
+
+  it('maps contact-gate backstop codes', () => {
+    expect(reviewErrorMessage(new HttpError(403, 'x', 'NEED_CONTACT'), labels)).toBe(
+      labels.errorNeedContact,
+    );
+    expect(reviewErrorMessage(new HttpError(429, 'x', 'REVIEW_TOO_SOON'), labels)).toBe(
+      labels.errorReviewTooSoon,
     );
   });
 

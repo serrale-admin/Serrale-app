@@ -177,6 +177,8 @@ export default function ProviderDetailScreen() {
     errorAlready: labels.rating.errorAlready,
     errorUnavailable: labels.rating.errorUnavailable,
     errorSelfRating: labels.rating.errorSelfRating,
+    errorNeedContact: labels.rating.errorNeedContact,
+    errorReviewTooSoon: labels.rating.errorReviewTooSoon,
     connectionMessage: labels.errors.connectionMessage,
   };
 
@@ -220,6 +222,9 @@ export default function ProviderDetailScreen() {
         setRateOpen(false);
         setTimeout(() => showToast(message, 'ph-star'), 120);
       } else if (code === 'SELF_RATING_FORBIDDEN') {
+        setRateOpen(false);
+        setTimeout(() => showToast(message, 'ph-warning-circle'), 120);
+      } else if (code === 'NEED_CONTACT' || code === 'REVIEW_TOO_SOON') {
         setRateOpen(false);
         setTimeout(() => showToast(message, 'ph-warning-circle'), 120);
       }

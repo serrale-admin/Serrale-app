@@ -146,6 +146,14 @@ export interface CustomerProfilePayload {
   business_license_url?: string | null;
 }
 
+/** DELETE /customers/me — soft-delete account and purge saved bookmarks server-side. */
+export async function deleteCustomerAccount(): Promise<{ removed: boolean; purged_bookmarks: number }> {
+  const data = await http<{ removed: boolean; purged_bookmarks: number }>(`${DIRECTORY}/customers/me`, {
+    method: 'DELETE',
+  });
+  return { removed: data?.removed ?? true, purged_bookmarks: data?.purged_bookmarks ?? 0 };
+}
+
 /** PATCH /customers/me — update hiring profile (Bearer session required). */
 export async function updateCustomerProfile(payload: CustomerProfilePayload): Promise<ApiCustomerProfile> {
   const data = await http<{ customer: ApiCustomerProfile }>(`${DIRECTORY}/customers/me`, {

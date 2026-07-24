@@ -3,6 +3,7 @@ import { useQuery, useQueries } from '@tanstack/react-query';
 import { useMemo, useState, useEffect } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,6 +21,7 @@ import type { CustomerActivityItem, DisplayStatus } from '../src/api/serrale/act
 import { resolveCustomerFeatureAccess } from '../src/lib/customerFeatureAccess';
 import { presentError } from '../src/lib/error-presentation';
 import { useLabels } from '../src/lib/labels';
+import { syncSavedProviders } from '../src/lib/session-manager';
 import { colors, fonts, radius } from '../src/lib/theme';
 import { useAppStore } from '../src/store/appStore';
 
@@ -213,7 +215,13 @@ function RequestsPane() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      contentContainerStyle={styles.list}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={query.isFetching && !query.isLoading} onRefresh={() => void query.refetch()} />
+      }
+    >
       {items.map((item) => (
         <ActivityRow
           key={`${item.type}:${item.id}`}
@@ -240,6 +248,13 @@ function SavedPane() {
   const loggedIn = useAppStore((s) => s.loggedIn);
   const saved = useAppStore((s) => s.saved);
   const savedIds = loggedIn ? Object.keys(saved) : [];
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    if (!loggedIn) return;
+    setSyncing(true);
+    void syncSavedProviders().finally(() => setSyncing(false));
+  }, [loggedIn]);
   const providerQueries = useQueries({
     queries: savedIds.map((id) => ({
       queryKey: ['provider', id],
@@ -299,7 +314,21 @@ function SavedPane() {
   }
   if (list.length > 0) {
     return (
-      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={syncing || providerQueries.some((q) => q.isFetching)}
+            onRefresh={() => {
+              setSyncing(true);
+              void syncSavedProviders()
+                .finally(() => setSyncing(false))
+                .then(() => providerQueries.forEach((q) => q.refetch()));
+            }}
+          />
+        }
+      >
         {list.map((p) => (
           <ProviderRow key={p.id} provider={p} />
         ))}

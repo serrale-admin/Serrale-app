@@ -49,6 +49,7 @@ export const refreshSession = impl.refreshSession;
 export const logoutSession = impl.logoutSession;
 export const fetchCustomerMe = impl.fetchCustomerMe;
 export const updateCustomerProfile = impl.updateCustomerProfile;
+export const deleteCustomerAccount = impl.deleteCustomerAccount;
 export const fetchProviderMe = impl.fetchProviderMe;
 export const updateProviderProfile = impl.updateProviderProfile;
 export const loginProvider = impl.loginProvider;

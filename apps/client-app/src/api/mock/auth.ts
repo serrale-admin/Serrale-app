@@ -96,6 +96,10 @@ export function fetchCustomerMe(): Promise<ApiCustomerProfile> {
   );
 }
 
+export function deleteCustomerAccount(): Promise<{ removed: boolean; purged_bookmarks: number }> {
+  return delay({ removed: true, purged_bookmarks: 0 }, 200);
+}
+
 export function updateCustomerProfile(payload: CustomerProfilePayload): Promise<ApiCustomerProfile> {
   return delay(
     {

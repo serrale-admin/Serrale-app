@@ -373,6 +373,8 @@ export interface Labels {
     termsToast: string;
     deleteAccount: string;
     deleteToast: string;
+    deleteConfirm: string;
+    deleteDone: string;
     editProfile: string;
     phoneReadOnly: string;
     siraAssistant: string;
@@ -1128,6 +1130,10 @@ export function labelsFor(lang: Lang): Labels {
       termsToast: am ? 'ውሎች' : 'Terms',
       deleteAccount: am ? 'መለያ ሰርዝ' : 'Delete account',
       deleteToast: am ? 'ለመሰረዝ ድጋፍን ያግኙ' : 'Contact support to delete',
+      deleteConfirm: am
+        ? 'መለያዎን ለመሰረዝ እርግጠኛ ነዎት? ይህ እርምጃ ሊመለስ አይችልም።'
+        : 'Delete your account permanently? This cannot be undone.',
+      deleteDone: am ? 'መለያ ተሰርዟል' : 'Account deleted',
       editProfile: am ? 'መገለጫ አርትዕ' : 'Edit profile',
       phoneReadOnly: am ? 'በ OTP የተረጋገጠ' : 'Verified by OTP',
       siraAssistant: am ? 'ሲራ ረዳት' : 'Sira assistant',

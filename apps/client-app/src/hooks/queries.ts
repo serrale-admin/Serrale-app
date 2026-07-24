@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import * as api from '../api';
 import type { VerifyArgs } from '../api';
 import { generateRequestId } from '../lib/request-policy';
+import { queryClient } from '../lib/queryClient';
 import { useAppStore } from '../store/appStore';
 import type { ProviderQuery, ServiceRequest } from '../types';
 
@@ -83,6 +84,7 @@ export const useCreateRequest = () => {
     },
     onSuccess: () => {
       keyRef.current = null;
+      void queryClient.invalidateQueries({ queryKey: ['customer-activity'] });
     },
   });
 };

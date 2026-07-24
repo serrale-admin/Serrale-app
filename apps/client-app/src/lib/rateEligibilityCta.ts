@@ -21,12 +21,6 @@ export function mapRateEligibilityCta(input: {
    * call sites compile until cleaned up.
    */
   providerOnlySession?: boolean;
-  /**
-   * Advisory `GET .../reviews/eligibility` status. Only used for already_rated
-   * via the alreadyRated flag at call sites — never drives need_login.
-   * Stale `need_contact` from old backends is ignored.
-   */
-  apiStatus?: 'eligible' | 'need_login' | 'already_rated' | 'need_contact' | string;
 }): RateCtaStatus {
   if (input.alreadyRated) return 'already_rated';
   // Hydrating → Rate (avoid Sign in flash). Confirmed guests → Sign in.

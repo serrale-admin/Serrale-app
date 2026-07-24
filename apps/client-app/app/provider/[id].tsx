@@ -114,7 +114,6 @@ export default function ProviderDetailScreen() {
     sessionReady,
     loggedIn,
     alreadyRated: localMyRating != null || eligibility.data?.status === 'already_rated',
-    apiStatus: eligibility.data?.status,
   });
 
   const goSignIn = () => {

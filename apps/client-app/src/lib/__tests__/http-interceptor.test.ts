@@ -63,6 +63,12 @@ function envelope(data: unknown) {
 
 const REFRESH_PATH = '/customers/session/refresh';
 
+/** Profile bootstrap only — exclude /customers/me/saved-providers and other subpaths. */
+function isCustomerMeProfileUrl(url: string): boolean {
+  const path = url.split('?')[0];
+  return path.endsWith('/customers/me');
+}
+
 describe('http 401 refresh interceptor (single-flight + replay policy)', () => {
   beforeEach(async () => {
     require('expo-secure-store')._clear();
@@ -160,11 +166,14 @@ describe('http 401 refresh interceptor (single-flight + replay policy)', () => {
           }),
         );
       }
-      if (u.includes('/public-directory/customers/me')) {
+      if (isCustomerMeProfileUrl(u)) {
         return jsonResponse(
           200,
           envelope({ customer: { id: 'cust-1', phone: '+251****5678', display_name: 'Abebe', profile_complete: true } }),
         );
+      }
+      if (u.includes('/customers/me/saved-providers')) {
+        return jsonResponse(200, envelope({ provider_ids: [] }));
       }
       writeAttempts += 1;
       const auth = (init?.headers as Record<string, string>)?.Authorization;
@@ -199,6 +208,7 @@ describe('http 401 refresh interceptor (single-flight + replay policy)', () => {
     let refreshCalls = 0;
     let writeAttempts = 0;
     let customerMeFetches = 0;
+    let savedProviderFetches = 0;
 
     global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
       const u = String(url);
@@ -213,12 +223,16 @@ describe('http 401 refresh interceptor (single-flight + replay policy)', () => {
           }),
         );
       }
-      if (u.includes('/public-directory/customers/me')) {
+      if (isCustomerMeProfileUrl(u)) {
         customerMeFetches += 1;
         return jsonResponse(
           200,
           envelope({ customer: { id: 'cust-1', phone: '+251****5678', display_name: 'Abebe', profile_complete: true } }),
         );
+      }
+      if (u.includes('/customers/me/saved-providers')) {
+        savedProviderFetches += 1;
+        return jsonResponse(200, envelope({ provider_ids: [] }));
       }
       writeAttempts += 1;
       return jsonResponse(401, { success: false, error: { code: 'SESSION_EXPIRED' } });
@@ -229,10 +243,11 @@ describe('http 401 refresh interceptor (single-flight + replay policy)', () => {
     ).rejects.toThrow('write not replayed');
 
     // Refresh happened once, the write was attempted exactly once, and the
-    // refresh bootstrap profile fetch succeeded separately.
+    // refresh bootstrap profile + saved-provider sync succeeded separately.
     expect(refreshCalls).toBe(1);
     expect(writeAttempts).toBe(1);
     expect(customerMeFetches).toBe(1);
+    expect(savedProviderFetches).toBe(1);
   });
 
   it('logs out and clears the session when refresh itself returns 401', async () => {

@@ -31,6 +31,9 @@ const BACKEND_ONTOLOGY: Record<string, [string, string]> = {
   'car-mechanics': ['Car Mechanics', 'የመኪና መካኒኮች'],
   physiotherapists: ['Physiotherapists', 'ፊዚዮቴራፒስቶች'],
   'personal-trainers': ['Personal Trainers', 'የግል አሰልጣኞች'],
+  'web-developers': ['Web Developers', 'የድር ገንቢዎች'],
+  'digital-marketing': ['Digital Marketing', 'ዲጂታል ማርኬቲንግ'],
+  'graphic-designers': ['Graphic Designers', 'ግራፊክ ዲዛይነሮች'],
 };
 
 /** Phantom categories that must never reappear (unknown to the backend). */
@@ -43,12 +46,12 @@ const PHANTOM_SLUGS = [
 const CANONICAL_AREAS = ['Addis Ababa', 'Ayat', 'Bole', 'CMC', 'Kazanchis', 'Megenagna', 'Piassa', 'Summit', 'Yeka'];
 
 describe('category ontology alignment (Task 5 amendment)', () => {
-  it('has exactly the 24 backend ontology slugs — no more, no less', () => {
+  it('has exactly the 27 backend ontology slugs — no more, no less', () => {
     const backendSlugs = Object.keys(BACKEND_ONTOLOGY).sort();
     const mobileSlugs = CATS.map((c) => c.id).sort();
     expect(mobileSlugs).toEqual(backendSlugs);
-    expect(CATS).toHaveLength(24);
-    expect(new Set(mobileSlugs).size).toBe(24);
+    expect(CATS).toHaveLength(27);
+    expect(new Set(mobileSlugs).size).toBe(27);
   });
 
   it('exports CATEGORY_SLUGS mirroring the list', () => {
@@ -70,8 +73,8 @@ describe('category ontology alignment (Task 5 amendment)', () => {
     }
   });
 
-  it('assigns every category to one of the four web-aligned groups', () => {
-    expect(GROUP_NAMES).toEqual(['Home Services', 'Repairs & Maintenance', 'Moving & Transport', 'Health & Wellness']);
+  it('assigns every category to one of the five web-aligned groups', () => {
+    expect(GROUP_NAMES).toEqual(['Home Services', 'Repairs & Maintenance', 'Moving & Transport', 'Health & Wellness', 'Digital & Creative']);
     for (const c of CATS) {
       expect(GROUP_NAMES).toContain(c.group);
     }

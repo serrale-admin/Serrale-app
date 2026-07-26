@@ -60,6 +60,7 @@ src/lib/provider-session.ts Provider JWT + profile after register (SecureStore; 
 src/lib/amharic-font.ts     Safe Amharic font remapping (try/catch; no crash on web/HMR)
 src/lib/icons.tsx      Phosphor icon mapping
 src/lib/category-images.ts / provider-images.ts  Local image fallbacks
+src/data/mock.ts          27-slug category presentation mirror (incl. Digital & Creative group)
 src/store/appStore.ts  Zustand + AsyncStorage: area, language, saved providers, user, verify token
 src/store/contactStore.ts  Drives the global Call/WhatsApp confirmation sheets
 src/schemas/           Zod schemas (auth, request)

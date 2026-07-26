@@ -35,6 +35,7 @@ export interface Labels {
     repairsMaintenance: string;
     movingTransport: string;
     healthWellness: string;
+    digitalCreative: string;
     filterTitle: string;
     serviceGroups: string;
     sortBy: string;
@@ -699,6 +700,7 @@ export function labelsFor(lang: Lang): Labels {
       repairsMaintenance: am ? 'ጥገና እና እንክብካቤ' : 'Repairs & Maintenance',
       movingTransport: am ? 'ማንቀሳቀስ እና ትራንስፖርት' : 'Moving & Transport',
       healthWellness: am ? 'ጤና እና ዌልነስ' : 'Health & Wellness',
+      digitalCreative: am ? 'ዲጂታል እና ፈጠራ' : 'Digital & Creative',
       filterTitle: am ? 'አገልግሎቶችን አጣራ' : 'Filter services',
       serviceGroups: am ? 'የአገልግሎት ቡድኖች' : 'Service groups',
       sortBy: am ? 'ደርድር' : 'Sort by',

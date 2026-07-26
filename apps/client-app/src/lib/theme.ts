@@ -132,6 +132,7 @@ export const groupGradient: Record<string, [string, string]> = {
   'Repairs & Maintenance': ['#0e5c44', '#34805f'],
   'Moving & Transport': ['#0a5f54', '#16897e'],
   'Health & Wellness': ['#1c6b45', '#43935a'],
+  'Digital & Creative': ['#1a4d8c', '#3b82c4'],
 };
 
 export function gradFor(group: string): [string, string] {

@@ -188,10 +188,10 @@ describe('getReviewEligibility — status whitelist', () => {
 });
 
 describe('getCategories — { counts } envelope (live counts flow)', () => {
-  it('merges live counts into the 24-slug ontology list and zero-fills the rest', async () => {
+  it('merges live counts into the 27-slug ontology list and zero-fills the rest', async () => {
     mockHttp.mockResolvedValue({ counts: { plumbers: 4, 'car-mechanics': 1 } } as never);
     const cats = await getCategories();
-    expect(cats).toHaveLength(24);
+    expect(cats).toHaveLength(27);
     expect(cats.find((c) => c.id === 'plumbers')?.count).toBe(4);
     expect(cats.find((c) => c.id === 'car-mechanics')?.count).toBe(1);
     expect(cats.find((c) => c.id === 'welders')?.count).toBe(0);
@@ -200,7 +200,7 @@ describe('getCategories — { counts } envelope (live counts flow)', () => {
   it('appends unknown backend slugs via the graceful fallback', async () => {
     mockHttp.mockResolvedValue({ counts: { 'solar-installers': 2 } } as never);
     const cats = await getCategories();
-    expect(cats).toHaveLength(25);
+    expect(cats).toHaveLength(28);
     const extra = cats.find((c) => c.id === 'solar-installers');
     expect(extra?.name).toBe('Solar Installers');
     expect(extra?.count).toBe(2);
@@ -209,7 +209,7 @@ describe('getCategories — { counts } envelope (live counts flow)', () => {
   it('tolerates a missing counts map', async () => {
     mockHttp.mockResolvedValue({} as never);
     const cats = await getCategories();
-    expect(cats).toHaveLength(24);
+    expect(cats).toHaveLength(27);
     expect(cats.every((c) => c.count === 0)).toBe(true);
   });
 });

@@ -13,6 +13,7 @@ export function serviceGroupLabel(group: string, labels: Labels): string {
   if (group === 'Repairs & Maintenance') return labels.categories.repairsMaintenance;
   if (group === 'Moving & Transport') return labels.categories.movingTransport;
   if (group === 'Health & Wellness') return labels.categories.healthWellness;
+  if (group === 'Digital & Creative') return labels.categories.digitalCreative;
   return group;
 }
 

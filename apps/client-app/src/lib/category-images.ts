@@ -1,7 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 /**
- * Category photography keyed by the EXACT 24 backend ontology slugs. Only images
+ * Category photography keyed by the EXACT 27 backend ontology slugs. Only images
  * that are actually referenced here are bundled (each `require` is a bundle
  * entry). The formerly-unused `extended/cctv-alt.png` and
  * `extended/service-collage.png` were removed from the repo (Task 10); the
@@ -44,6 +44,11 @@ const images: Record<string, ImageSourcePropType> = {
   caregivers: require('../../assets/categories/extended/nurses.webp'),
   physiotherapists: require('../../assets/categories/extended/personal-trainer.webp'),
   'personal-trainers': require('../../assets/categories/extended/personal-trainer.webp'),
+
+  // Digital & Creative
+  'web-developers': require('../../assets/categories/extended/phone-computer-repair.webp'),
+  'digital-marketing': require('../../assets/categories/painter.webp'),
+  'graphic-designers': require('../../assets/categories/painter.webp'),
 };
 
 export function categoryImage(id?: string): ImageSourcePropType {

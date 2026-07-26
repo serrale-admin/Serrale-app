@@ -124,6 +124,38 @@ Cross-repo auth hardening — full plan:
 - Profile tab: tappable complete-profile banner, provider session card when logged in as provider.
 - Guest login entry → `/auth/chooser`.
 
+## Session continuity notes (2026-07-17 — rating contact-gate restore)
+
+A parallel backend/web effort (in the sibling `serrale` repo) restored the
+rating "contact-gate": a customer can only rate a provider after actually
+contacting them (phone/WhatsApp click), enforced server-side in
+`backend/src/services/directoryReview.service.ts`. It was previously removed
+because of a client-side bug where the eligibility check falsely showed
+"Sign in to rate" for already-logged-in users — see the hard rules documented
+in `apps/client-app/src/lib/rateEligibilityCta.ts`.
+
+**Mobile (this repo):**
+- `GET .../reviews/eligibility` can now return `need_contact` in addition to
+  `eligible` | `need_login` | `already_rated`. `getReviewEligibility()` in
+  `src/api/serrale/providers.ts` no longer silently collapses unrecognized
+  statuses into `eligible` for that value — `need_contact` is now whitelisted.
+- `RateCtaStatus` (`src/lib/rateEligibilityCta.ts`) gained `need_contact`,
+  layered on top of the pre-existing `need_customer` (provider-only session)
+  state. Precedence: `already_rated` > hydrating > guest (`need_login`) >
+  provider-only session (`need_customer`) > API `need_contact` > `eligible`.
+  `need_contact` must never be reachable for a guest or a provider-only
+  session, and must never be confused with `need_login`.
+- `app/provider/[id].tsx` shows a toast (`labels.rating.needContactHint`) and
+  does not open `RateProviderSheet` when the CTA status is `need_contact`.
+- `src/lib/reviewSubmitErrors.ts` (`reviewErrorMessage`, the submit-time
+  catch-block mapper) maps the server's `NEED_CONTACT` (403) and
+  `REVIEW_TOO_SOON` (429, contacted too recently — 20s cooldown) codes to
+  `labels.rating.errorNeedContact` / `errorReviewTooSoon` as a backstop for
+  stale cached eligibility, distinct from the generic rate-limit copy.
+- Mobile already logs `phone_click` / `whatsapp_click` contact events on
+  Call/WhatsApp (`ContactSheets.tsx`) — these are exactly the event types the
+  backend's contact gate checks, so no new contact-logging work was needed.
+
 ## 1. Repository scope
 
 This repository is the Expo mobile client for SERRALE Basic:
@@ -197,6 +229,7 @@ Non-negotiable boundaries:
 - Do not import Supabase directly into this mobile app or the Basic web frontend.
 - Never place `SUPABASE_SERVICE_ROLE_KEY` or any backend secret in Expo, Vite, source code, screenshots, logs, or tracked documentation.
 - Elevated database work belongs in the backend or secured admin server routes.
+- **Mobile does not implement job/request-posting creation UI, and should not.** Customers create temporary/permanent job posts on the web client only. This is a deliberate product boundary, not a gap — do not "fix" it by adding a job-posting creation flow to mobile. Mobile's role for the request/job surface is discovery, contact (Call/WhatsApp), and — once the contact-gated rating restore lands — rating. The existing `(tabs)/request` screen is a *service request* (a customer asking to be matched/contacted), not a job post; keep that distinction when reading "request" in this codebase.
 
 ## 4. API configuration
 
@@ -272,7 +305,7 @@ POST /api/public-directory/providers/:id/contact-events
 
 Important implementation details:
 
-- Categories are the 24 backend ontology slugs (`backend/src/services/directorySearchOntology.ts`); the app supplies local presentation metadata (icon, group, subs, Amharic name) keyed by slug, and the live category endpoint supplies only counts. Unknown slugs still render, using a title-cased fallback name.
+- Categories are the 27 backend ontology slugs (`backend/src/services/directorySearchOntology.ts`); the app supplies local presentation metadata (icon, group, subs, Amharic name) keyed by slug, and the live category endpoint supplies only counts. Unknown slugs still render, using a title-cased fallback name. The ontology includes a **Digital & Creative** group (`web-developers`, `digital-marketing`, `graphic-designers`) for tester-friendly discovery alongside the original home/local services.
 - Live provider rows carry no rating, review, verified, availability, or portfolio data — `adaptProvider` hardcodes those fields (rating/reviewCount to 0, verified/availableToday/hasPastWork to false) rather than fabricating them, and the UI hides rating chrome when the value is 0. Mock/demo mode is the only place that shows populated ratings, reviews, and past work.
 - Live mode has no global recent-work endpoint, so `getRecentWork()` currently returns an empty list.
 - Call and WhatsApp actions must not be blocked by analytics. Contact-event logging (`POST /providers/:id/contact-events`) is fire-and-forget and never awaited before the native `tel:`/`wa.me` intent opens, so a logging failure can never block the action.

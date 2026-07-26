@@ -6,7 +6,7 @@ describe('directory-display', () => {
   it('localizes category and area labels like the Categories tab', () => {
     const plumbers = CATS.find((c) => c.id === 'plumbers')!;
     expect(categoryLabel(plumbers, false)).toBe('Plumbers');
-    expect(categoryLabel(plumbers, true)).toBe('የቧንቧ ባለሙያዎች');
+    expect(categoryLabel(plumbers, true)).toBe('ቧንቧ ሰራተኞች');
     expect(areaLabel('Bole', false)).toBe('Bole');
     expect(areaLabel('Bole', true)).toBe('ቦሌ');
   });

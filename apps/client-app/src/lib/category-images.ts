@@ -46,9 +46,9 @@ const images: Record<string, ImageSourcePropType> = {
   'personal-trainers': require('../../assets/categories/extended/personal-trainer.webp'),
 
   // Digital & Creative
-  'web-developers': require('../../assets/categories/extended/phone-computer-repair.webp'),
-  'digital-marketing': require('../../assets/categories/painter.webp'),
-  'graphic-designers': require('../../assets/categories/painter.webp'),
+  'web-developers': require('../../assets/categories/extended/web-developer.webp'),
+  'digital-marketing': require('../../assets/categories/extended/digital-marketing.webp'),
+  'graphic-designers': require('../../assets/categories/extended/graphic-designer.webp'),
 };
 
 export function categoryImage(id?: string): ImageSourcePropType {

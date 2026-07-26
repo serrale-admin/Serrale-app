@@ -74,7 +74,7 @@ export default function CategoryCard({
       accessibilityRole="button"
       accessibilityLabel={name}
     >
-      <ImageBackground source={categoryImage(imageKey)} style={styles.tileImage} imageStyle={styles.tileImageShape} resizeMode="contain">
+      <ImageBackground source={categoryImage(imageKey)} style={styles.tileImage} imageStyle={styles.tileImageShape} resizeMode="cover">
         <View style={styles.tileIcon}>
           <Icon name={icon} size={14} color="#fff" weight="fill" />
         </View>

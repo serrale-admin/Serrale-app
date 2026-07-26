@@ -11,6 +11,7 @@ import ProviderCard from '../../src/components/ProviderCard';
 import ProviderMini from '../../src/components/ProviderMini';
 import SafetyCard from '../../src/components/SafetyCard';
 import SectionHeader from '../../src/components/SectionHeader';
+import SiraHeaderButton from '../../src/components/sira/SiraHeaderButton';
 import { AREA_ALL, CATS, PASTWORK, PROV } from '../../src/data/mock';
 import { keys, useCategories, useNearbyProviders, useRecentWork, useVerifiedProviders } from '../../src/hooks/queries';
 import { directoryRefreshProps, usePullToRefresh } from '../../src/lib/directory-refresh';
@@ -20,7 +21,17 @@ import { fill, useLabels } from '../../src/lib/labels';
 import { colors, fonts, layout, radius } from '../../src/lib/theme';
 import { useAppStore } from '../../src/store/appStore';
 
-const QUICK_IDS = ['plumbers', 'electricians', 'cleaners', 'painters'];
+const QUICK_IDS = ['plumbers', 'electricians', 'cleaners', 'web-developers'];
+
+/** Homepage-aligned featured categories — mirrors web preferredCategories (minus more-services). */
+const FEATURED_IDS = [
+  'electricians',
+  'plumbers',
+  'cleaners',
+  'web-developers',
+  'digital-marketing',
+  'graphic-designers',
+];
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -50,7 +61,9 @@ export default function HomeScreen() {
   const quickCats = QUICK_IDS.map((id) => liveCats.find((category) => category.id === id)).filter(
     (category): category is (typeof liveCats)[number] => Boolean(category),
   );
-  const popularCats = liveCats.slice().sort((a, b) => b.count - a.count).slice(0, 8);
+  const popularCats = FEATURED_IDS.map((id) => liveCats.find((category) => category.id === id)).filter(
+    (category): category is (typeof liveCats)[number] => Boolean(category),
+  );
   const nearbyMock = PROV.filter((provider) => {
     if (area !== AREA_ALL && provider.area !== area) return false;
     if (engagement === 'temporary' || engagement === 'permanent') {
@@ -103,6 +116,7 @@ export default function HomeScreen() {
               resizeMode="contain"
               accessibilityLabel="SERRALE"
             />
+            <SiraHeaderButton />
             <Pressable
               style={({ pressed }) => [styles.location, pressed && styles.pressed]}
               onPress={() => setShowLocation(true)}
@@ -314,24 +328,25 @@ const styles = StyleSheet.create({
     minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 5,
     paddingHorizontal: layout.gutter,
     paddingTop: 2,
     paddingBottom: 8,
   },
-  logo: { width: 104, height: 40, tintColor: colors.green800 },
+  logo: { width: 88, height: 38, tintColor: colors.green800 },
   location: {
     height: 36,
-    marginLeft: 'auto',
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 11,
+    paddingHorizontal: 8,
     backgroundColor: colors.soft,
     borderRadius: radius.pill,
   },
-  locationText: { maxWidth: 94, fontSize: 12.5, fontFamily: fonts.semibold, color: colors.text },
-  headerButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  locationText: { flex: 1, minWidth: 0, fontSize: 12, fontFamily: fonts.semibold, color: colors.text },
+  headerButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   heroWrap: { paddingHorizontal: layout.gutter },
   search: {
     height: 48,

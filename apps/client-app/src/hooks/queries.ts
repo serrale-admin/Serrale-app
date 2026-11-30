@@ -12,7 +12,8 @@ export const keys = {
   category: (id: string) => ['category', id] as const,
   providers: (q: ProviderQuery) => ['providers', q] as const,
   provider: (id: string) => ['provider', id] as const,
-  nearby: (area: string, engagement = '') => ['providers', 'nearby', area, engagement] as const,
+  nearby: (area: string, engagement = '', gpsKey = '') =>
+    ['providers', 'nearby', area, engagement, gpsKey] as const,
   verified: (engagement = '') => ['providers', 'verified', engagement] as const,
   recentWork: ['pastwork', 'recent'] as const,
   providerWork: (id: string) => ['pastwork', id] as const,
@@ -36,10 +37,26 @@ export const useProviders = (query: ProviderQuery) =>
 export const useProvider = (id: string) =>
   useQuery({ queryKey: keys.provider(id), queryFn: () => api.getProvider(id), enabled: !!id });
 
-export const useNearbyProviders = (area: string, engagement = '') =>
+export const useNearbyProviders = (
+  area: string,
+  engagement = '',
+  coords?: { lat: number; lng: number } | null,
+) =>
   useQuery({
-    queryKey: keys.nearby(area, engagement),
-    queryFn: () => api.getNearbyProviders(area, 5, engagement || undefined),
+    queryKey: keys.nearby(
+      area,
+      engagement,
+      coords ? `${coords.lat.toFixed(3)},${coords.lng.toFixed(3)}` : '',
+    ),
+    queryFn: () =>
+      coords
+        ? api.getNearbyByCoords({
+            lat: coords.lat,
+            lng: coords.lng,
+            radiusKm: 10,
+            limit: 5,
+          })
+        : api.getNearbyProviders(area, 5, engagement || undefined),
   });
 
 export const useVerifiedProviders = (engagement = '') =>

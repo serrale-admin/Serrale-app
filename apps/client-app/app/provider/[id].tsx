@@ -27,7 +27,7 @@ export default function ProviderDetailScreen() {
   const insets = useSafeAreaInsets();
   const labels = useLabels();
   const queryClient = useQueryClient();
-  const { save, call, whatsapp } = useProviderActions();
+  const { save, requestContact } = useProviderActions();
   const saved = useAppStore((s) => !!s.saved[id]);
   const showToast = useAppStore((s) => s.showToast);
   const loggedIn = useAppStore((s) => s.loggedIn);
@@ -415,10 +415,10 @@ export default function ProviderDetailScreen() {
 
       <View style={[styles.stickyBar, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
         <Button
-          label="Request contact"
+          label={labels.common.requestContact}
           icon="ph-chat-circle-dots"
           iconWeight="fill"
-          onPress={() => call(pv)}
+          onPress={() => requestContact(pv)}
           style={styles.stickyBtn}
         />
       </View>

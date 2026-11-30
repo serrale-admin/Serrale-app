@@ -18,7 +18,7 @@ interface Props {
 
 /** Compact provider cards based on the supplied Serrale app references. */
 export default function ProviderCard({ provider: p, variant = 'nearby', style }: Props) {
-  const { open, call, whatsapp } = useProviderActions();
+  const { open, requestContact } = useProviderActions();
   const labels = useLabels();
   const trusted = p.verified || p.adminReviewed;
   // Rating chrome only when live avg_rating / review_count exist on the profile.
@@ -88,18 +88,11 @@ export default function ProviderCard({ provider: p, variant = 'nearby', style }:
       {metaRow}
       <View style={styles.actions}>
         <Pressable
-          style={({ pressed }) => [styles.callButton, pressed && styles.actionPressed]}
-          onPress={(event) => runAction(event, () => call(p))}
-          accessibilityLabel={fill(labels.a11y.callProvider, { name: p.name })}
+          style={({ pressed }) => [styles.requestButton, pressed && styles.actionPressed]}
+          onPress={(event) => runAction(event, () => requestContact(p))}
+          accessibilityLabel={fill(labels.a11y.requestContact, { name: p.name })}
         >
-          <Icon name="ph-phone-call" size={16} color={colors.green800} weight="fill" />
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [styles.whatsappButton, pressed && styles.actionPressed]}
-          onPress={(event) => runAction(event, () => whatsapp(p))}
-          accessibilityLabel={fill(labels.a11y.whatsappProvider, { name: p.name })}
-        >
-          <Icon name="ph-whatsapp-logo" size={17} color="#fff" weight="fill" />
+          <Icon name="ph-chat-circle-dots" size={16} color="#fff" weight="fill" />
         </Pressable>
       </View>
     </Pressable>
@@ -135,11 +128,7 @@ const styles = StyleSheet.create({
   ratingValue: { fontSize: 10.5, fontFamily: fonts.bold, color: colors.text },
   reviews: { fontSize: 10, fontFamily: fonts.regular, color: colors.muted },
   actions: { width: '100%', flexDirection: 'row', gap: 5, marginTop: 7 },
-  callButton: {
-    flex: 1, height: 32, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
-    backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center',
-  },
-  whatsappButton: {
+  requestButton: {
     flex: 1, height: 32, borderRadius: radius.md, backgroundColor: colors.green700,
     alignItems: 'center', justifyContent: 'center',
   },

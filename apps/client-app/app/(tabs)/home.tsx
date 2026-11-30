@@ -17,6 +17,7 @@ import { directoryRefreshProps, usePullToRefresh } from '../../src/lib/directory
 import { USE_MOCK } from '../../src/lib/env';
 import { Icon } from '../../src/lib/icons';
 import { fill, useLabels } from '../../src/lib/labels';
+import { requestNearbyCoords } from '../../src/lib/nearby-location';
 import { colors, fonts, layout, radius } from '../../src/lib/theme';
 import { useAppStore } from '../../src/store/appStore';
 
@@ -34,14 +35,18 @@ export default function HomeScreen() {
 
   const [showFilter, setShowFilter] = useState(false);
   const [showLocation, setShowLocation] = useState(false);
+  const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const showToast = useAppStore((state) => state.showToast);
 
-  const nearby = useNearbyProviders(area, engagement);
+  const nearby = useNearbyProviders(area, engagement, gps);
   const verified = useVerifiedProviders(engagement);
   const recent = useRecentWork();
   const categories = useCategories();
+  const gpsKey = gps ? `${gps.lat.toFixed(3)},${gps.lng.toFixed(3)}` : '';
   const { refreshing, onRefresh } = usePullToRefresh(
     keys.categories,
-    keys.nearby(area, engagement),
+    keys.nearby(area, engagement, gpsKey),
     keys.verified(engagement),
     keys.recentWork,
   );
@@ -207,9 +212,34 @@ export default function HomeScreen() {
 
           <SectionHeader
             title={labels.nearbyTitle}
-            actionLabel={labels.viewAll}
-            onAction={() => router.push('/providers')}
+            actionLabel={gps ? 'Near me · GPS' : labels.viewAll}
+            onAction={() => {
+              if (gps) {
+                setGps(null);
+                return;
+              }
+              setGpsBusy(true);
+              void requestNearbyCoords()
+                .then((result) => {
+                  if (result.coords) {
+                    setGps(result.coords);
+                    showToast('Showing providers near you', 'ph-map-pin');
+                  } else {
+                    showToast(
+                      result.permission === 'denied' ? 'Location permission denied' : 'Location unavailable',
+                      'ph-warning-circle',
+                    );
+                    router.push('/providers');
+                  }
+                })
+                .finally(() => setGpsBusy(false));
+            }}
           />
+          {gpsBusy ? (
+            <View style={{ paddingHorizontal: layout.gutter, paddingBottom: 8 }}>
+              <ActivityIndicator size="small" color={colors.green800} />
+            </View>
+          ) : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.providerRail}>
             {nearbyProviders.map((provider) => (
               <ProviderCard

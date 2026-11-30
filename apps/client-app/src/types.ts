@@ -27,7 +27,8 @@ export interface Provider {
   exp: number;
   price: PriceLevel;
   description: string;
-  phone: string;
+  /** Absent on public DTOs under contact privacy — never dial from browse. */
+  phone?: string;
   whatsapp?: string;
   imageUrl?: string;
   /** individual | business — omitted when the backend hasn't returned it (never fabricated). */
@@ -82,6 +83,10 @@ export interface ServiceRequest {
 export type SortKey = 'Recommended' | 'Rating' | 'Nearest' | 'Recently added';
 
 export interface ProviderQuery {
+  /** Foreground GPS for Near me — routed through POST /nearby, never query-string. */
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
   search?: string;
   categoryId?: string;
   area?: string;

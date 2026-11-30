@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { fetchSharedLeads, logLeadContact } from '../src/api';
+import { fetchSharedLeads } from '../src/api';
 import EmptyState from '../src/components/EmptyState';
 import ErrorBlock from '../src/components/ErrorBlock';
 import ScreenHeader from '../src/components/ScreenHeader';
@@ -12,39 +12,21 @@ import { useLabels } from '../src/lib/labels';
 import { colors, fonts, radius } from '../src/lib/theme';
 import { useAppStore } from '../src/store/appStore';
 
-const waDigits = (phone: string) => phone.replace(/[^0-9]/g, '');
-const telNumber = (phone: string) => {
-  const cleaned = phone.replace(/[^0-9+]/g, '');
-  const plus = cleaned.startsWith('+') ? '+' : '';
-  return plus + cleaned.replace(/\+/g, '');
-};
-
+/**
+ * Shared admin leads for providers. Counterparty phones are never returned by
+ * the API under contact privacy — open the customer profile / provider inbox
+ * instead of dialing.
+ */
 export default function SharedLeadsScreen() {
   const router = useRouter();
   const labels = useLabels();
   const activeSession = useAppStore((s) => s.activeSession);
-  const showToast = useAppStore((s) => s.showToast);
 
   const query = useQuery({
     queryKey: ['shared-leads'],
     queryFn: () => fetchSharedLeads(),
     enabled: activeSession === 'provider',
   });
-
-  const contact = async (leadId: string, phone: string, kind: 'phone_click' | 'whatsapp_click') => {
-    try {
-      await logLeadContact({ leadId, eventType: kind, sourceFlow: 'shared_leads' });
-    } catch {
-      // still open dialer
-    }
-    if (kind === 'phone_click') {
-      Linking.openURL(`tel:${telNumber(phone)}`).catch(() => {});
-      showToast(labels.contact.calling.replace('{name}', ''), 'ph-phone-call');
-    } else {
-      Linking.openURL(`whatsapp://send?phone=${waDigits(phone)}`).catch(() => {});
-      showToast(labels.contact.openingWhatsapp, 'ph-whatsapp-logo');
-    }
-  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -74,7 +56,7 @@ export default function SharedLeadsScreen() {
             circle={colors.goldSoft}
             iconColor={colors.goldText}
             title="No shared requests"
-            text="When admin shares a request with you, it appears here so you can Call or WhatsApp the client."
+            text="When admin shares a request with you, it appears here. Open the client profile to continue in Serrale."
           />
         </View>
       ) : (
@@ -88,22 +70,26 @@ export default function SharedLeadsScreen() {
                     : undefined
                 }
               >
-                <Text style={styles.title}>{lead.display_name || lead.phone}</Text>
+                <Text style={styles.title}>{lead.display_name || 'Client request'}</Text>
                 <Text style={styles.meta}>
                   {[lead.service_need || lead.service_category, lead.location].filter(Boolean).join(' · ')}
                 </Text>
               </Pressable>
               <View style={styles.actions}>
-                <Pressable style={styles.call} onPress={() => void contact(lead.lead_id, lead.phone, 'phone_click')}>
-                  <Icon name="ph-phone-call" size={16} color="#fff" weight="fill" />
-                  <Text style={styles.actionText}>Call</Text>
-                </Pressable>
-                <Pressable
-                  style={styles.wa}
-                  onPress={() => void contact(lead.lead_id, lead.phone, 'whatsapp_click')}
-                >
-                  <Icon name="ph-whatsapp-logo" size={16} color="#fff" weight="fill" />
-                  <Text style={styles.actionText}>WhatsApp</Text>
+                {lead.customer_id ? (
+                  <Pressable
+                    style={styles.primary}
+                    onPress={() =>
+                      router.push({ pathname: '/customer/[id]', params: { id: lead.customer_id! } })
+                    }
+                  >
+                    <Icon name="ph-user" size={16} color="#fff" weight="fill" />
+                    <Text style={styles.actionText}>View client</Text>
+                  </Pressable>
+                ) : null}
+                <Pressable style={styles.secondary} onPress={() => router.push('/provider/inbox')}>
+                  <Icon name="ph-tray" size={16} color={colors.green800} weight="fill" />
+                  <Text style={styles.secondaryText}>{labels.common.requestContact}</Text>
                 </Pressable>
               </View>
             </View>
@@ -129,7 +115,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
   meta: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginTop: 4 },
   actions: { flexDirection: 'row', gap: 8 },
-  call: {
+  primary: {
     flex: 1,
     flexDirection: 'row',
     gap: 6,
@@ -139,15 +125,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: 10,
   },
-  wa: {
+  secondary: {
     flex: 1,
     flexDirection: 'row',
     gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#128C7E',
+    backgroundColor: colors.soft,
     borderRadius: radius.md,
     paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   actionText: { color: '#fff', fontFamily: fonts.semibold, fontSize: 13 },
+  secondaryText: { color: colors.green800, fontFamily: fonts.semibold, fontSize: 13 },
 });

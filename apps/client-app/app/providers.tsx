@@ -20,6 +20,7 @@ import { AREA_ALL } from '../src/data/mock';
 import { directoryRefreshProps, usePullToRefresh } from '../src/lib/directory-refresh';
 import { Icon } from '../src/lib/icons';
 import { fill, useLabels } from '../src/lib/labels';
+import { requestNearbyCoords } from '../src/lib/nearby-location';
 import { colors, fonts, radius } from '../src/lib/theme';
 import { useAppStore } from '../src/store/appStore';
 
@@ -51,11 +52,20 @@ export default function ProvidersScreen() {
   const [submitted, setSubmitted] = useState(initialQ);
   const [showFilter, setShowFilter] = useState(false);
   const [showLocation, setShowLocation] = useState(false);
+  const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const showToast = useAppStore((s) => s.showToast);
 
   const categoryId = typeof params.categoryId === 'string' ? params.categoryId : undefined;
   const query = useMemo(
-    () => ({ search: submitted, categoryId, area, filters }),
-    [submitted, categoryId, area, filters],
+    () => ({
+      search: submitted,
+      categoryId,
+      area,
+      filters,
+      ...(gps ? { lat: gps.lat, lng: gps.lng, radiusKm: 10 } : {}),
+    }),
+    [submitted, categoryId, area, filters, gps],
   );
   const providers = useProviders(query);
   const { refreshing, onRefresh } = usePullToRefresh(keys.providers(query));
@@ -92,7 +102,30 @@ export default function ProvidersScreen() {
     return fill(labels.providersList.suggestSearch, { label: s.label, count });
   };
 
-  const nearOn = filters.areas[0] === area;
+  const nearOn = Boolean(gps) || filters.areas[0] === area;
+
+  const onNearMe = () => {
+    if (gps) {
+      setGps(null);
+      return;
+    }
+    setGpsBusy(true);
+    void requestNearbyCoords()
+      .then((result) => {
+        if (result.coords) {
+          setGps(result.coords);
+          showToast(labels.providersList.nearMe.replace('{area}', 'GPS'), 'ph-map-pin');
+        } else if (result.permission === 'denied') {
+          showToast('Location permission denied', 'ph-warning-circle');
+          // Fall back to area chip behavior.
+          toggleQuick('near');
+        } else {
+          showToast('Location unavailable', 'ph-warning-circle');
+          toggleQuick('near');
+        }
+      })
+      .finally(() => setGpsBusy(false));
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -184,9 +217,13 @@ export default function ProvidersScreen() {
             height={30}
             onPress={() => selectEngagementFilter('permanent')}
           />
-          {area !== AREA_ALL && (
-            <Chip label={fill(labels.providersList.nearMe, { area })} iconName="ph-map-pin" active={nearOn} height={30} onPress={() => toggleQuick('near')} />
-          )}
+          <Chip
+            label={gps ? 'Near me (GPS)' : fill(labels.providersList.nearMe, { area })}
+            iconName="ph-map-pin"
+            active={nearOn || gpsBusy}
+            height={30}
+            onPress={onNearMe}
+          />
         </ScrollView>
       </View>
 

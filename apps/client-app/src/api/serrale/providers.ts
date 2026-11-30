@@ -37,8 +37,29 @@ function listParams(query: ProviderQuery, page: number, limit = PAGE_SIZE): Reco
   return params;
 }
 
-/** Free-text search routes to /search; everything else to /providers. */
+/** Free-text search routes to /search; GPS → POST /nearby; everything else to /providers. */
 export async function getProviders(query: ProviderQuery = {}, page = 0): Promise<Page<Provider>> {
+  if (typeof query.lat === 'number' && typeof query.lng === 'number') {
+    const { getNearbyByCoords } = await import('./contact');
+    const items = await getNearbyByCoords({
+      lat: query.lat,
+      lng: query.lng,
+      radiusKm: query.radiusKm ?? 10,
+      category: query.categoryId,
+      limit: PAGE_SIZE,
+    });
+    // Client-side text filter when user also typed a query (coords never on QS).
+    const q = query.search?.trim().toLowerCase();
+    const filtered = q
+      ? items.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.service.toLowerCase().includes(q) ||
+            p.area.toLowerCase().includes(q),
+        )
+      : items;
+    return { items: filtered, page, pageSize: PAGE_SIZE, hasMore: false, total: filtered.length };
+  }
   const params = listParams(query, page);
   const path = query.search ? `${DIRECTORY}/search` : `${DIRECTORY}/providers`;
   if (query.search) params.q = query.search;

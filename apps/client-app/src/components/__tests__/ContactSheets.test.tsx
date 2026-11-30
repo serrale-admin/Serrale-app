@@ -1,13 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import ContactSheets from '../ContactSheets';
 import { useContactStore } from '../../store/contactStore';
+import { useAppStore } from '../../store/appStore';
 import * as api from '../../api';
 import type { Provider } from '../../types';
 
 jest.mock('../../api', () => ({
   __esModule: true,
-  logProviderContact: jest.fn(),
+  createContactRequest: jest.fn(),
+}));
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
 
 jest.mock('@react-native-async-storage/async-storage', () => {
@@ -31,7 +36,7 @@ jest.mock('@react-native-async-storage/async-storage', () => {
   };
 });
 
-const mockLog = api.logProviderContact as jest.MockedFunction<typeof api.logProviderContact>;
+const mockCreate = api.createContactRequest as jest.MockedFunction<typeof api.createContactRequest>;
 
 const PROVIDER: Provider = {
   id: 'prov-1',
@@ -48,14 +53,15 @@ const PROVIDER: Provider = {
   exp: 8,
   price: 'Standard',
   description: '',
-  phone: '+251911234567',
-  whatsapp: '+251911234567',
+  phone: undefined,
+  whatsapp: undefined,
 };
 
-describe('ContactSheets — contact is never blocked by logging (M-2/M-6)', () => {
+describe('ContactSheets — private contact request (no tel:/whatsapp)', () => {
   beforeEach(() => {
-    mockLog.mockReset();
+    mockCreate.mockReset();
     useContactStore.setState({ mode: null, provider: null });
+    useAppStore.setState({ loggedIn: true, activeSession: 'customer' });
     jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
   });
 
@@ -66,52 +72,51 @@ describe('ContactSheets — contact is never blocked by logging (M-2/M-6)', () =
     require('../../store/appStore').useAppStore.getState().hideToast();
   });
 
-  it('opens tel: immediately even while the contact-event log never resolves', () => {
-    // A logging call that HANGS forever — the call must still go out instantly.
-    mockLog.mockImplementation(() => new Promise(() => {}));
+  it('submits a contact request without opening tel: or WhatsApp', async () => {
+    mockCreate.mockResolvedValue({
+      request: {
+        id: 'req-1',
+        provider_id: 'prov-1',
+        customer_id: 'c1',
+        service: 'Plumbers',
+        general_area: 'Bole',
+        preferred_time: null,
+        status: 'pending',
+        counter_message: null,
+        created_at: '2026-11-30T00:00:00Z',
+      },
+      replayed: false,
+    });
+    useContactStore.getState().openRequest(PROVIDER);
+    render(<ContactSheets />);
+
+    fireEvent.press(screen.getByText('Send request'));
+
+    await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it('maps deprecated openCall to the request sheet (no dialer)', async () => {
+    mockCreate.mockResolvedValue({
+      request: {
+        id: 'req-2',
+        provider_id: 'prov-1',
+        customer_id: 'c1',
+        service: 'Plumbers',
+        general_area: 'Bole',
+        preferred_time: null,
+        status: 'pending',
+        counter_message: null,
+        created_at: '2026-11-30T00:00:00Z',
+      },
+      replayed: false,
+    });
     useContactStore.getState().openCall(PROVIDER);
     render(<ContactSheets />);
 
-    fireEvent.press(screen.getByText('Call now'));
-
-    expect(Linking.openURL).toHaveBeenCalledWith('tel:+251911234567');
-    expect(mockLog).toHaveBeenCalledWith(
-      expect.objectContaining({ providerId: 'prov-1', eventType: 'phone_click', sourceFlow: 'contact_sheet' }),
-    );
-  });
-
-  it('opens WhatsApp and logs whatsapp_click fire-and-forget', () => {
-    mockLog.mockImplementation(() => new Promise(() => {}));
-    useContactStore.getState().openWhatsapp(PROVIDER);
-    render(<ContactSheets />);
-
-    fireEvent.press(screen.getByText('Open WhatsApp'));
-
-    expect(Linking.openURL).toHaveBeenCalledWith(expect.stringContaining('whatsapp://send?phone=251911234567'));
-    expect(mockLog).toHaveBeenCalledWith(
-      expect.objectContaining({ providerId: 'prov-1', eventType: 'whatsapp_click' }),
-    );
-  });
-
-  it('still opens the call when logging resolves { recorded: false } (failure path)', () => {
-    mockLog.mockResolvedValue({ recorded: false });
-    useContactStore.getState().openCall(PROVIDER);
-    render(<ContactSheets />);
-
-    fireEvent.press(screen.getByText('Call now'));
-
-    expect(Linking.openURL).toHaveBeenCalledWith('tel:+251911234567');
-  });
-
-  it('sanitizes a messy backend phone into a +/digits-only tel: intent (T9)', () => {
-    // A backend value carrying spaces, parens, and DTMF/pause control chars must
-    // never reach the dialer intent raw — only a leading + and digits survive.
-    mockLog.mockResolvedValue({ recorded: true });
-    useContactStore.getState().openCall({ ...PROVIDER, phone: '+251 (911) 234-567#,;' });
-    render(<ContactSheets />);
-
-    fireEvent.press(screen.getByText('Call now'));
-
-    expect(Linking.openURL).toHaveBeenCalledWith('tel:+251911234567');
+    expect(screen.getByText(/Request contact/)).toBeTruthy();
+    fireEvent.press(screen.getByText('Send request'));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 });

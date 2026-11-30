@@ -10,10 +10,10 @@ import Avatar from './Avatar';
 /**
  * ProviderCompactCard — the most important component in the app.
  * Avatar, name + one trust badge, rating/service/area, one-line description,
- * and Call / WhatsApp actions with availability.
+ * and Request contact action with availability.
  */
 export default function ProviderRow({ provider: p }: { provider: Provider }) {
-  const { open, save, call, whatsapp } = useProviderActions();
+  const { open, save, requestContact } = useProviderActions();
   const labels = useLabels();
   const saved = useAppStore((s) => !!s.saved[p.id]);
 
@@ -79,13 +79,9 @@ export default function ProviderRow({ provider: p }: { provider: Provider }) {
         )}
 
         <View style={styles.actions}>
-          <Pressable style={styles.callBtn} onPress={() => call(p)}>
-            <Icon name="ph-phone-call" size={13} color="#fff" weight="bold" />
-            <Text style={styles.callText}>{labels.common.call}</Text>
-          </Pressable>
-          <Pressable style={styles.waBtn} onPress={() => whatsapp(p)}>
-            <Icon name="ph-whatsapp-logo" size={13} color={colors.whatsapp} weight="fill" />
-            <Text style={styles.waText}>{labels.common.whatsapp}</Text>
+          <Pressable style={styles.callBtn} onPress={() => requestContact(p)}>
+            <Icon name="ph-chat-circle-dots" size={13} color="#fff" weight="bold" />
+            <Text style={styles.callText}>{labels.common.requestContact}</Text>
           </Pressable>
           {showAvail && (
             <View style={styles.availWrap}>

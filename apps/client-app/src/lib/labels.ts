@@ -72,6 +72,7 @@ export interface Labels {
     verified: string;
     call: string;
     whatsapp: string;
+    requestContact: string;
     today: string;
     language: string;
     notifications: string;
@@ -98,6 +99,7 @@ export interface Labels {
     saveProvider: string; // {name}
     callProvider: string; // {name}
     whatsappProvider: string; // {name}
+    requestContact: string; // {name}
     location: string; // {area}
     searchProviders: string;
     searchSuggestions: string;
@@ -691,6 +693,7 @@ export function labelsFor(lang: Lang): Labels {
       verified: am ? 'የተረጋገጠ' : 'Verified',
       call: am ? 'ደውል' : 'Call',
       whatsapp: 'WhatsApp',
+      requestContact: am ? 'ግንኙነት ጠይቅ' : 'Request contact',
       today: am ? 'ዛሬ' : 'Today',
       language: am ? 'ቋንቋ' : 'Language',
       notifications: am ? 'ማሳወቂያዎች' : 'Notifications',
@@ -714,6 +717,7 @@ export function labelsFor(lang: Lang): Labels {
       saveProvider: am ? '{name}ን አስቀምጥ' : 'Save {name}',
       callProvider: am ? '{name}ን ደውል' : 'Call {name}',
       whatsappProvider: am ? '{name}ን በ WhatsApp' : 'WhatsApp {name}',
+      requestContact: am ? 'ከ{name} ጋር ግንኙነት ይጠይቁ' : 'Request contact with {name}',
       location: am ? 'አካባቢ፣ {area}' : 'Location, {area}',
       searchProviders: am ? 'ባለሙያዎችን ፈልግ' : 'Search providers',
       searchSuggestions: am ? 'የፍለጋ ጥቆማዎች' : 'Search suggestions',

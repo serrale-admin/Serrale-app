@@ -107,7 +107,8 @@ export interface SharedLead {
   share_id: string;
   lead_id: string;
   customer_id: string | null;
-  phone: string;
+  /** Never present under contact privacy — kept optional for older payloads. */
+  phone?: string | null;
   display_name: string | null;
   service_need: string | null;
   service_category: string | null;

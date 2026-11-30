@@ -135,8 +135,13 @@ export default function ProfileScreen() {
                 onPress: () => router.push('/notifications'),
               } as Row,
               {
+                label: 'Contact inbox',
+                icon: 'ph-tray',
+                onPress: () => router.push('/provider/inbox'),
+              } as Row,
+              {
                 label: 'Shared requests',
-                icon: 'ph-phone-call',
+                icon: 'ph-users',
                 onPress: () => router.push('/shared-leads'),
               } as Row,
             ]
@@ -147,6 +152,11 @@ export default function ProfileScreen() {
                 label: labels.common.notifications,
                 icon: 'ph-bell',
                 onPress: () => router.push('/notifications'),
+              } as Row,
+              {
+                label: 'Contact history',
+                icon: 'ph-clock',
+                onPress: () => router.push('/customer/contact-history'),
               } as Row,
             ]
           : []),

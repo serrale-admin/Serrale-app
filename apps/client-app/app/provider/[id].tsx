@@ -414,8 +414,13 @@ export default function ProviderDetailScreen() {
       </ScrollView>
 
       <View style={[styles.stickyBar, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
-        <Button label={labels.common.call} icon="ph-phone-call" iconWeight="fill" onPress={() => call(pv)} style={styles.stickyBtn} />
-        <Button label={labels.common.whatsapp} variant="whatsapp" icon="ph-whatsapp-logo" iconWeight="fill" onPress={() => whatsapp(pv)} style={styles.stickyBtn} />
+        <Button
+          label="Request contact"
+          icon="ph-chat-circle-dots"
+          iconWeight="fill"
+          onPress={() => call(pv)}
+          style={styles.stickyBtn}
+        />
       </View>
 
       <RateProviderSheet

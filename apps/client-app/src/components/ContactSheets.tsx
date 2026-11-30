@@ -1,143 +1,150 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as api from '../api';
+import { ApiBusinessError } from '../lib/http';
 import { Icon } from '../lib/icons';
-import { fill, useLabels } from '../lib/labels';
+import { useLabels } from '../lib/labels';
 import { colors, fonts, radius } from '../lib/theme';
 import { useAppStore } from '../store/appStore';
 import { useContactStore } from '../store/contactStore';
 import BottomSheet from './BottomSheet';
 
-const waDigits = (phone: string) => phone.replace(/[^0-9]/g, '');
-
-/**
- * Dialer-safe number for a `tel:` intent. Keeps only a leading `+` and digits,
- * dropping every other character a backend-supplied value might carry (spaces,
- * parens, and defensively any `#`/`,`/`;` DTMF/pause control characters). The
- * intent is never built from an unvalidated raw string.
- */
-const telNumber = (phone: string) => {
-  const cleaned = phone.replace(/[^0-9+]/g, '');
-  const plus = cleaned.startsWith('+') ? '+' : '';
-  return plus + cleaned.replace(/\+/g, '');
-};
-
-/** Global Call / WhatsApp confirmation sheets, driven by the contact store. */
+/** Global private contact-request sheet (replaces Call/WhatsApp). */
 export default function ContactSheets() {
   const { mode, provider, close } = useContactStore();
   const labels = useLabels();
-  const t = labels.contact;
+  const router = useRouter();
   const showToast = useAppStore((s) => s.showToast);
-  const userArea = useAppStore((s) => s.area);
   const loggedIn = useAppStore((s) => s.loggedIn);
   const activeSession = useAppStore((s) => s.activeSession);
+  const [service, setService] = useState('');
+  const [area, setArea] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  // Soft-gate: guests can still call, but identity won't unlock trust/notify.
   const identityKnown = loggedIn && activeSession === 'customer';
+  const idempotencyKey = useMemo(
+    () => `mobile-${provider?.id || 'x'}-${Date.now()}`,
+    [mode, provider?.id],
+  );
 
-  const logContact = (eventType: 'phone_click' | 'whatsapp_click') => {
-    if (!provider) return;
-    void api.logProviderContact({ providerId: provider.id, eventType, sourceFlow: 'contact_sheet', userArea });
-  };
+  useEffect(() => {
+    if (mode === 'request' && provider) {
+      setService(provider.service || '');
+      setArea(provider.area || '');
+      setError('');
+    }
+  }, [mode, provider]);
 
-  const onCall = () => {
+  const onSubmit = async () => {
     if (!provider) return;
     if (!identityKnown) {
-      showToast('Sign in so the provider knows who contacted them', 'ph-user');
+      close();
+      router.push({
+        pathname: '/auth/login',
+        params: { next: `/provider/${provider.id}`, reason: 'Sign in to request contact' },
+      });
+      return;
     }
-    logContact('phone_click');
-    Linking.openURL(`tel:${telNumber(provider.phone)}`).catch(() => {});
-    close();
-    showToast(fill(t.calling, { name: provider.name }), 'ph-phone-call');
-  };
-
-  const onWhatsapp = () => {
-    if (!provider) return;
-    if (!identityKnown) {
-      showToast('Sign in so the provider knows who contacted them', 'ph-user');
+    if (!service.trim()) {
+      setError('Describe the service you need.');
+      return;
     }
-    logContact('whatsapp_click');
-    const msg = fill(t.waMessage, { service: provider.service.toLowerCase() });
-    const url = `whatsapp://send?phone=${waDigits(provider.phone)}&text=${encodeURIComponent(msg)}`;
-    Linking.openURL(url).catch(() => {});
-    close();
-    showToast(t.openingWhatsapp, 'ph-whatsapp-logo');
+    setBusy(true);
+    setError('');
+    try {
+      await api.createContactRequest(provider.id, {
+        service: service.trim(),
+        general_area: area.trim() || undefined,
+        idempotency_key: idempotencyKey,
+      });
+      close();
+      showToast('Contact request sent', 'ph-check-circle');
+    } catch (err) {
+      if (err instanceof ApiBusinessError && err.code === 'CONTACT_AUTH_REQUIRED') {
+        close();
+        router.push({
+          pathname: '/auth/login',
+          params: { next: `/provider/${provider.id}`, reason: 'Sign in to request contact' },
+        });
+        return;
+      }
+      setError(err instanceof Error ? err.message : 'Could not send request');
+    } finally {
+      setBusy(false);
+    }
   };
-
-  const waMessage = provider
-    ? fill(t.waMessage, { service: provider.service.toLowerCase() })
-    : '';
 
   return (
-    <>
-      <BottomSheet visible={mode === 'call'} onClose={close} contentStyle={styles.pad}>
-        <View style={styles.row}>
-          <View style={[styles.iconBox, { backgroundColor: colors.green800 }]}>
-            <Icon name="ph-phone-call" size={24} color="#fff" weight="fill" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{fill(t.callTitle, { name: provider?.name ?? '' })}</Text>
-            <Text style={styles.sub}>{provider?.phone}</Text>
-          </View>
+    <BottomSheet visible={mode === 'request'} onClose={close} contentStyle={styles.pad}>
+      <View style={styles.row}>
+        <View style={[styles.iconBox, { backgroundColor: colors.green800 }]}>
+          <Icon name="ph-chat-circle-dots" size={24} color="#fff" weight="fill" />
         </View>
-        <Pressable style={[styles.primary, { backgroundColor: colors.green800 }]} onPress={onCall}>
-          <Icon name="ph-phone-call" size={18} color="#fff" weight="fill" />
-          <Text style={styles.primaryText}>{t.callNow}</Text>
-        </Pressable>
-        <Pressable style={styles.cancel} onPress={close}>
-          <Text style={styles.cancelText}>{labels.common.cancel}</Text>
-        </Pressable>
-      </BottomSheet>
-
-      <BottomSheet visible={mode === 'wa'} onClose={close} contentStyle={styles.pad}>
-        <View style={styles.row}>
-          <View style={[styles.iconBox, { backgroundColor: colors.soft }]}>
-            <Icon name="ph-whatsapp-logo" size={26} color={colors.whatsapp} weight="fill" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{fill(t.messageTitle, { name: provider?.name ?? '' })}</Text>
-            <Text style={styles.sub}>{t.onWhatsapp}</Text>
-          </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>Request contact with {provider?.name ?? ''}</Text>
+          <Text style={styles.sub}>Your phone stays private. The provider replies in Serrale.</Text>
         </View>
-        <View style={styles.quote}>
-          <Text style={styles.quoteText}>{waMessage}</Text>
-        </View>
-        <Pressable style={[styles.primary, { backgroundColor: colors.whatsapp }]} onPress={onWhatsapp}>
-          <Icon name="ph-whatsapp-logo" size={19} color="#fff" weight="fill" />
-          <Text style={styles.primaryText}>{t.openWhatsapp}</Text>
-        </Pressable>
-        <Pressable style={styles.cancel} onPress={close}>
-          <Text style={styles.cancelText}>{labels.common.cancel}</Text>
-        </Pressable>
-      </BottomSheet>
-    </>
+      </View>
+      <TextInput
+        style={styles.input}
+        value={service}
+        onChangeText={setService}
+        placeholder="Service needed"
+        placeholderTextColor={colors.muted}
+      />
+      <TextInput
+        style={styles.input}
+        value={area}
+        onChangeText={setArea}
+        placeholder="General area"
+        placeholderTextColor={colors.muted}
+      />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Pressable
+        style={[styles.primary, { backgroundColor: colors.green800, opacity: busy ? 0.7 : 1 }]}
+        onPress={() => void onSubmit()}
+        disabled={busy}
+      >
+        <Icon name="ph-paper-plane-tilt" size={18} color="#fff" weight="fill" />
+        <Text style={styles.primaryText}>{busy ? 'Sending…' : 'Send request'}</Text>
+      </Pressable>
+      <Pressable style={styles.cancel} onPress={close}>
+        <Text style={styles.cancelText}>{labels.common.cancel}</Text>
+      </Pressable>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 13 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 14 },
   iconBox: { width: 50, height: 50, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 16, fontFamily: fonts.bold, color: colors.text },
-  sub: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted, marginTop: 2 },
-  quote: {
-    marginTop: 16,
-    backgroundColor: '#F3F7F2',
+  sub: { marginTop: 2, fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
+  input: {
     borderWidth: 1,
-    borderColor: colors.borderSoft,
-    borderRadius: radius.lg,
-    padding: 13,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 10,
+    fontFamily: fonts.regular,
+    color: colors.text,
+    backgroundColor: colors.surface,
   },
-  quoteText: { fontSize: 13, color: '#3c4a43', lineHeight: 20, fontFamily: fonts.regular },
+  error: { color: colors.danger, marginBottom: 8, fontFamily: fonts.medium },
   primary: {
-    height: 50,
-    marginTop: 16,
+    marginTop: 4,
     borderRadius: radius.lg,
+    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  primaryText: { color: '#fff', fontSize: 15, fontFamily: fonts.bold },
-  cancel: { height: 48, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
-  cancelText: { color: colors.muted, fontSize: 14, fontFamily: fonts.semibold },
+  primaryText: { color: '#fff', fontFamily: fonts.bold, fontSize: 15 },
+  cancel: { paddingVertical: 14, alignItems: 'center' },
+  cancelText: { fontFamily: fonts.medium, color: colors.muted },
 });

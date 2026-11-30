@@ -54,6 +54,13 @@ export const updateProviderProfile = impl.updateProviderProfile;
 export const loginProvider = impl.loginProvider;
 export const ensureCustomerSessionFromProvider = impl.ensureCustomerSessionFromProvider;
 export const registerProvider = impl.registerProvider;
+export const createContactRequest = impl.createContactRequest;
+export const fetchProviderContactInbox = impl.fetchProviderContactInbox;
+export const acceptContactRequest = impl.acceptContactRequest;
+export const declineContactRequest = impl.declineContactRequest;
+export const fetchContactActivity = impl.fetchContactActivity;
+export const saveContactPreferences = impl.saveContactPreferences;
+export const getNearbyByCoords = impl.getNearbyByCoords;
 
 
 export type { Page, CategoryGroup, CreatedRequest, OtpChallenge, OtpPurpose, VerifyResult, SearchSuggestion } from './shared';

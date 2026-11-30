@@ -35,12 +35,9 @@ export interface ApiOtpVerify {
 export type ApiCategoryCounts = Record<string, number>;
 
 /**
- * The REAL public provider row. `PUBLIC_FIELDS` on both `/providers` and
- * `/providers/:id` is exactly: id, full_name, phone, whatsapp, category_slug,
- * area, experience, bio, photo_url, created_at (+ distance_km in geo/nearby
- * mode). The backend has NO rating/review/verified/available_today/price/
- * portfolio/reviews columns — see contract matrix M-3. Do not add fabricated
- * fields here.
+ * Public provider row. Under contact privacy, phone/whatsapp are omitted from
+ * public serializers. Own-account endpoints may still return the verified number.
+ * Never assume phone is present — UI must use Request contact.
  */
 export interface ApiProvider {
   id: string;
@@ -63,6 +60,10 @@ export interface ApiProvider {
   avg_rating?: number | null;
   /** Published review count — 0 when none. */
   review_count?: number | null;
+  contact_preference?: string | null;
+  accepts_contact_requests?: boolean | null;
+  telegram_opt_in?: boolean | null;
+  voice_calls_opt_in?: boolean | null;
 }
 
 /**

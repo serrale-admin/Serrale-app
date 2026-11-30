@@ -14,8 +14,7 @@ export function useProviderActions() {
   const patchSaved = useAppStore((s) => s.patchSaved);
   const isSaved = useAppStore((s) => s.isSaved);
   const showToast = useAppStore((s) => s.showToast);
-  const openCall = useContactStore((s) => s.openCall);
-  const openWhatsapp = useContactStore((s) => s.openWhatsapp);
+  const openRequest = useContactStore((s) => s.openRequest);
 
   const open = useCallback((id: string) => router.push(`/provider/${id}`), [router]);
 
@@ -51,8 +50,11 @@ export function useProviderActions() {
     [loggedIn, isSaved, patchSaved, showToast, router, labels],
   );
 
-  const call = useCallback((p: Provider) => openCall(p), [openCall]);
-  const whatsapp = useCallback((p: Provider) => openWhatsapp(p), [openWhatsapp]);
+  const requestContact = useCallback((p: Provider) => openRequest(p), [openRequest]);
+  /** @deprecated Prefer requestContact — public Call removed under contact privacy. */
+  const call = requestContact;
+  /** @deprecated Prefer requestContact — public WhatsApp removed under contact privacy. */
+  const whatsapp = requestContact;
 
-  return { open, save, call, whatsapp };
+  return { open, save, call, whatsapp, requestContact };
 }

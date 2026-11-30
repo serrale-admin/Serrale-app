@@ -6,3 +6,4 @@ export * from './requests';
 export * from './auth';
 export * from './trust';
 export * from './saved-providers';
+export * from './contact';

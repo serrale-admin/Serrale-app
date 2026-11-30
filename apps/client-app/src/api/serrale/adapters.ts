@@ -83,6 +83,7 @@ export function adaptProvider(api: ApiProvider): Provider {
     exp: experience,
     price: 'Standard',
     description: api.bio || '',
+    // Public DTOs omit phone/WhatsApp under contact privacy — never crash on absence.
     phone: api.phone || api.whatsapp || '',
     whatsapp: api.whatsapp || api.phone || undefined,
     imageUrl: api.photo_url || undefined,

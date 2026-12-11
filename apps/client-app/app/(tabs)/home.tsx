@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as api from '../../src/api';
@@ -18,6 +18,7 @@ import { keys, useCategories, useNearbyProviders, useRecentWork, useVerifiedProv
 import { directoryRefreshProps, usePullToRefresh } from '../../src/lib/directory-refresh';
 import { USE_MOCK } from '../../src/lib/env';
 import { Icon } from '../../src/lib/icons';
+import { areaLabel } from '../../src/lib/directory-display';
 import { fill, useLabels } from '../../src/lib/labels';
 import { requestNearbyCoords } from '../../src/lib/nearby-location';
 import { colors, fonts, layout, radius } from '../../src/lib/theme';
@@ -96,22 +97,30 @@ export default function HomeScreen() {
   const nearbyProviders = nearbySource.slice(0, 4);
   const verifiedProviders = verifiedSource.slice(0, 8);
   const railMode = nearbyPayload?.mode ?? (gps ? 'gps' : area === AREA_ALL ? 'city' : 'area');
+  // Honest title: city-wide / selected-area use localized area names (አዲስ አበባ in AM).
+  // Never claim "Nearby" when GPS fell back to area/city browse.
   const nearbySectionTitle =
     railMode === 'gps'
       ? labels.nearbyTitle
-      : fill(labels.providersInAreaTitle, { area: area === AREA_ALL ? 'Addis Ababa' : area });
+      : fill(labels.providersInAreaTitle, {
+          area: areaLabel(area === AREA_ALL || railMode === 'city' ? AREA_ALL : area, am),
+        });
   const railLoading = gpsBusy || nearby.isLoading;
   const railError = !railLoading && nearby.isError;
   const railEmpty = !railLoading && !railError && nearbyProviders.length === 0;
 
+  const pendingNearMeToast = useRef(false);
+
   const requestNearMe = useCallback(() => {
     setGpsBusy(true);
     setGpsHint(null);
+    pendingNearMeToast.current = false;
     void requestNearbyCoords()
       .then((result) => {
         if (result.coords) {
+          pendingNearMeToast.current = true;
           setGps(result.coords);
-          showToast(labels.home.showingNearYou, 'ph-map-pin');
+          // Do NOT toast "near you" before fallback is known — wait for rail mode.
           return;
         }
         setGps(null);
@@ -130,7 +139,15 @@ export default function HomeScreen() {
       .finally(() => {
         setGpsBusy(false);
       });
-  }, [labels.home.locationDenied, labels.home.locationUnavailable, labels.home.showingNearYou, showToast]);
+  }, [labels.home.locationDenied, labels.home.locationUnavailable, showToast]);
+
+  useEffect(() => {
+    if (!pendingNearMeToast.current || railLoading || !nearbyPayload) return;
+    pendingNearMeToast.current = false;
+    if (nearbyPayload.mode === 'gps' && nearbyPayload.nearby) {
+      showToast(labels.home.showingNearYou, 'ph-map-pin');
+    }
+  }, [nearbyPayload, railLoading, labels.home.showingNearYou, showToast]);
 
   const onBanner = (index: number) => {
     // Banner 0 opens the provider list directly — the backend has no "verified"

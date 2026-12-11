@@ -69,7 +69,17 @@ export const useNearbyProviders = (
       const areaMode: NearbyRailMode = area === AREA_ALL ? 'city' : 'area';
       if (!coords) {
         const items = await api.getNearbyProviders(area, 5, engagement || undefined);
-        return { items, mode: areaMode, nearby: false };
+        if (items.length > 0 || area === AREA_ALL) {
+          return { items, mode: areaMode, nearby: false };
+        }
+        // Selected area 0 → city-wide second stage.
+        const cityItems = await api.getNearbyProviders(AREA_ALL, 5, engagement || undefined);
+        return {
+          items: cityItems,
+          mode: cityItems.length ? 'city' : areaMode,
+          nearby: false,
+          fallback: cityItems.length ? 'area' : undefined,
+        };
       }
 
       const gps = await api.getNearbyByCoords({
@@ -89,6 +99,28 @@ export const useNearbyProviders = (
 
       // Old backends / empty geo: client-side area refetch so the rail stays usable.
       const areaItems = await api.getNearbyProviders(area, 5, engagement || undefined);
+      if (areaItems.length > 0) {
+        return {
+          items: areaItems,
+          mode: areaMode,
+          nearby: false,
+          fallback: 'area',
+        };
+      }
+
+      // Selected area 0 → second-stage city-wide fallback (never empty while city providers exist).
+      if (area !== AREA_ALL) {
+        const cityItems = await api.getNearbyProviders(AREA_ALL, 5, engagement || undefined);
+        if (cityItems.length > 0) {
+          return {
+            items: cityItems,
+            mode: 'city',
+            nearby: false,
+            fallback: 'area',
+          };
+        }
+      }
+
       return {
         items: areaItems,
         mode: areaMode,

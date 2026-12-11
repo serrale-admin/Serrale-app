@@ -113,13 +113,14 @@ describe('Home nearby rail actions + labels', () => {
     await waitFor(() => expect(screen.getByText('Abebe')).toBeTruthy());
   });
 
-  it('Amharic labels use providers-in-area title and Near me action', async () => {
+  it('Amharic labels use አዲስ አበባ (not Latin Addis Ababa) in area title', async () => {
     useAppStore.setState({ lang: 'am' });
     const am = labelsFor('am');
     renderHome();
     await waitFor(() => {
-      expect(screen.getByText('በAddis Ababa ያሉ ባለሙያዎች')).toBeTruthy();
+      expect(screen.getByText('በአዲስ አበባ ያሉ ባለሙያዎች')).toBeTruthy();
     });
+    expect(screen.queryByText(/በAddis Ababa/)).toBeNull();
     expect(screen.getByText(am.nearMeAction)).toBeTruthy();
     expect(screen.getAllByText(am.viewAll).length).toBeGreaterThan(0);
   });

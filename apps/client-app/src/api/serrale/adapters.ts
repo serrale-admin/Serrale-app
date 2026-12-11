@@ -89,6 +89,11 @@ export function adaptProvider(api: ApiProvider): Provider {
     imageUrl: api.photo_url || undefined,
     providerType: api.provider_type || undefined,
     engagementTypes: api.engagement_types || undefined,
+    // Public payloads never include raw lat/lng — only rounded distance_km.
+    distanceKm:
+      api.distance_km != null && Number.isFinite(Number(api.distance_km))
+        ? Math.round(Number(api.distance_km) * 10) / 10
+        : undefined,
   };
 }
 

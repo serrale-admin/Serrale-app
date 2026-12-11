@@ -49,6 +49,13 @@ describe('adaptProvider (honest M-3 mapping)', () => {
     expect(p.exp).toBe(0);
   });
 
+  it('rounds distance_km when present and never invents coordinates', () => {
+    const p = adaptProvider({ ...LIVE_ROW, distance_km: 1.26 } as ApiProvider);
+    expect(p.distanceKm).toBe(1.3);
+    expect(p).not.toHaveProperty('latitude');
+    expect(p).not.toHaveProperty('longitude');
+  });
+
   it('uses whatsapp as the phone fallback and vice versa', () => {
     const waOnly = adaptProvider({ id: 'x', whatsapp: '+251900000001' });
     expect(waOnly.phone).toBe('+251900000001');

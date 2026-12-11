@@ -56,7 +56,7 @@ export async function declineContactRequest(id: string): Promise<{ request: Cont
 }
 
 export async function fetchContactActivity(): Promise<{
-  items: Array<{ id: string; event_type: string; created_at: string; provider: { full_name: string } | null }>;
+  items: { id: string; event_type: string; created_at: string; provider: { full_name: string } | null }[];
   total: number;
 }> {
   return http(`${DIRECTORY}/customers/me/contact-activity`, { query: { limit: 40 } });
@@ -70,6 +70,12 @@ export async function saveContactPreferences(body: {
   return http(`${DIRECTORY}/customers/me/contact-preferences`, { method: 'PATCH', body });
 }
 
+export interface NearbyByCoordsResult {
+  items: Provider[];
+  nearby: boolean;
+  fallback?: 'area' | null;
+}
+
 /** Foreground GPS nearby via POST /nearby — never sends lat/lng as query params. */
 export async function getNearbyByCoords(input: {
   lat: number;
@@ -77,7 +83,7 @@ export async function getNearbyByCoords(input: {
   radiusKm?: number;
   category?: string;
   limit?: number;
-}): Promise<Provider[]> {
+}): Promise<NearbyByCoordsResult> {
   const payload = await http<ApiListPayload<ApiProvider>>(`${DIRECTORY}/nearby`, {
     method: 'POST',
     body: {
@@ -88,5 +94,10 @@ export async function getNearbyByCoords(input: {
       limit: input.limit ?? 20,
     },
   });
-  return toProviderPage(payload, 0).items;
+  const items = toProviderPage(payload, 0).items;
+  return {
+    items,
+    nearby: payload?.nearby === true,
+    fallback: payload?.fallback === 'area' ? 'area' : null,
+  };
 }

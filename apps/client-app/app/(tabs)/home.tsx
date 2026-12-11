@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CategoryCard from '../../src/components/CategoryCard';
@@ -37,6 +37,7 @@ export default function HomeScreen() {
   const [showLocation, setShowLocation] = useState(false);
   const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsBusy, setGpsBusy] = useState(false);
+  const [gpsHint, setGpsHint] = useState<'denied' | 'unavailable' | null>(null);
   const showToast = useAppStore((state) => state.showToast);
 
   const nearby = useNearbyProviders(area, engagement, gps);
@@ -70,11 +71,48 @@ export default function HomeScreen() {
     }
     return true;
   });
-  const nearbySource = USE_MOCK && nearby.isLoading ? nearbyMock : nearby.data ?? [];
+  const nearbyPayload = nearby.data;
+  const nearbySource = USE_MOCK && nearby.isLoading ? nearbyMock : nearbyPayload?.items ?? [];
   const verifiedSource = USE_MOCK && verified.isLoading ? verifiedMock : verified.data ?? [];
   const recentWork = USE_MOCK && recent.isLoading ? PASTWORK : recent.data ?? [];
   const nearbyProviders = nearbySource.slice(0, 4);
   const verifiedProviders = verifiedSource.slice(0, 8);
+  const railMode = nearbyPayload?.mode ?? (gps ? 'gps' : area === AREA_ALL ? 'city' : 'area');
+  const nearbySectionTitle =
+    railMode === 'gps'
+      ? labels.nearbyTitle
+      : fill(labels.providersInAreaTitle, { area: area === AREA_ALL ? 'Addis Ababa' : area });
+  const railLoading = gpsBusy || nearby.isLoading;
+  const railError = !railLoading && nearby.isError;
+  const railEmpty = !railLoading && !railError && nearbyProviders.length === 0;
+
+  const requestNearMe = useCallback(() => {
+    setGpsBusy(true);
+    setGpsHint(null);
+    void requestNearbyCoords()
+      .then((result) => {
+        if (result.coords) {
+          setGps(result.coords);
+          showToast(labels.home.showingNearYou, 'ph-map-pin');
+          return;
+        }
+        setGps(null);
+        const hint = result.permission === 'denied' ? 'denied' : 'unavailable';
+        setGpsHint(hint);
+        showToast(
+          hint === 'denied' ? labels.home.locationDenied : labels.home.locationUnavailable,
+          'ph-warning-circle',
+        );
+      })
+      .catch(() => {
+        setGps(null);
+        setGpsHint('unavailable');
+        showToast(labels.home.locationUnavailable, 'ph-warning-circle');
+      })
+      .finally(() => {
+        setGpsBusy(false);
+      });
+  }, [labels.home.locationDenied, labels.home.locationUnavailable, labels.home.showingNearYou, showToast]);
 
   const onBanner = (index: number) => {
     // Banner 0 opens the provider list directly — the backend has no "verified"
@@ -211,51 +249,61 @@ export default function HomeScreen() {
           </ScrollView>
 
           <SectionHeader
-            title={labels.nearbyTitle}
-            actionLabel={gps ? 'Near me · GPS' : labels.viewAll}
-            onAction={() => {
-              if (gps) {
-                setGps(null);
-                return;
-              }
-              setGpsBusy(true);
-              void requestNearbyCoords()
-                .then((result) => {
-                  if (result.coords) {
-                    setGps(result.coords);
-                    showToast('Showing providers near you', 'ph-map-pin');
-                  } else {
-                    showToast(
-                      result.permission === 'denied' ? 'Location permission denied' : 'Location unavailable',
-                      'ph-warning-circle',
-                    );
-                    router.push('/providers');
-                  }
-                })
-                .finally(() => setGpsBusy(false));
-            }}
+            title={nearbySectionTitle}
+            actionLabel={labels.viewAll}
+            onAction={() => router.push('/providers')}
+            secondaryActionLabel={labels.nearMeAction}
+            onSecondaryAction={requestNearMe}
+            secondaryBusy={gpsBusy}
           />
-          {gpsBusy ? (
-            <View style={{ paddingHorizontal: layout.gutter, paddingBottom: 8 }}>
-              <ActivityIndicator size="small" color={colors.green800} />
+          {gpsHint ? (
+            <Pressable
+              style={styles.gpsHint}
+              onPress={requestNearMe}
+              accessibilityRole="button"
+              accessibilityLabel={labels.home.locationRetry}
+            >
+              <Icon name="ph-warning-circle" size={16} color={colors.green800} weight="fill" />
+              <Text style={styles.gpsHintText}>
+                {gpsHint === 'denied' ? labels.home.locationDenied : labels.home.locationUnavailable}
+              </Text>
+              <Text style={styles.gpsHintRetry}>{labels.home.locationRetry}</Text>
+            </Pressable>
+          ) : null}
+          {railLoading ? (
+            <View style={styles.railSkeleton} accessibilityState={{ busy: true }}>
+              <View style={styles.skeletonCard} />
+              <View style={styles.skeletonCard} />
+              <View style={styles.skeletonCard} />
             </View>
           ) : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.providerRail}>
-            {nearbyProviders.map((provider) => (
-              <ProviderCard
-                key={provider.id}
-                provider={provider}
-                variant="nearby"
-              />
-            ))}
-            {!nearby.isLoading && nearbyProviders.length === 0 && (
-              <Pressable style={styles.inlineEmpty} onPress={() => router.push('/providers')}>
-                <Icon name="ph-map-pin" size={18} color={colors.green700} weight="fill" />
-                <Text style={styles.inlineEmptyText}>{fill(labels.home.browseNear, { area })}</Text>
-                <Icon name="ph-caret-right" size={12} color={colors.green800} weight="bold" />
-              </Pressable>
-            )}
-          </ScrollView>
+          {railError ? (
+            <Pressable
+              style={styles.inlineEmpty}
+              onPress={() => {
+                void nearby.refetch();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={labels.errors.retry}
+            >
+              <Icon name="ph-warning-circle" size={18} color={colors.green700} weight="fill" />
+              <Text style={styles.inlineEmptyText}>{labels.home.nearbyError}</Text>
+              <Text style={styles.gpsHintRetry}>{labels.errors.retry}</Text>
+            </Pressable>
+          ) : null}
+          {!railLoading && !railError ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.providerRail}>
+              {nearbyProviders.map((provider) => (
+                <ProviderCard key={provider.id} provider={provider} variant="nearby" />
+              ))}
+              {railEmpty ? (
+                <View style={styles.inlineEmpty}>
+                  <Icon name="ph-map-pin" size={18} color={colors.green700} weight="fill" />
+                  <Text style={styles.inlineEmptyText}>{labels.home.nearbyEmpty}</Text>
+                </View>
+              ) : null}
+            </ScrollView>
+          ) : null}
 
           <SectionHeader
             title={labels.popularTitle}
@@ -393,6 +441,31 @@ const styles = StyleSheet.create({
     marginHorizontal: 2,
   },
   providerRail: { gap: 8, paddingHorizontal: layout.gutter, paddingBottom: 2 },
+  gpsHint: {
+    marginHorizontal: layout.gutter,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.soft,
+    borderRadius: radius.lg,
+  },
+  gpsHintText: { flex: 1, fontSize: 12, fontFamily: fonts.regular, color: colors.text },
+  gpsHintRetry: { fontSize: 11.5, fontFamily: fonts.semibold, color: colors.success },
+  railSkeleton: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: layout.gutter,
+    paddingBottom: 2,
+  },
+  skeletonCard: {
+    width: 148,
+    height: 118,
+    borderRadius: radius.xl,
+    backgroundColor: colors.soft,
+  },
 
   inlineEmpty: { minHeight: 70, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
   inlineEmptyText: { flex: 1, fontSize: 12.5, fontFamily: fonts.semibold, color: colors.text },

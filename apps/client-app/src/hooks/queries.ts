@@ -2,9 +2,20 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import * as api from '../api';
 import type { VerifyArgs } from '../api';
+import { AREA_ALL } from '../data/mock';
 import { generateRequestId } from '../lib/request-policy';
 import { useAppStore } from '../store/appStore';
-import type { ProviderQuery, ServiceRequest } from '../types';
+import type { Provider, ProviderQuery, ServiceRequest } from '../types';
+
+/** How the home nearby rail sourced its rows (drives honest EN/AM titles). */
+export type NearbyRailMode = 'gps' | 'area' | 'city';
+
+export interface NearbyRailResult {
+  items: Provider[];
+  mode: NearbyRailMode;
+  nearby: boolean;
+  fallback?: 'area' | null;
+}
 
 export const keys = {
   categories: ['categories'] as const,
@@ -37,6 +48,12 @@ export const useProviders = (query: ProviderQuery) =>
 export const useProvider = (id: string) =>
   useQuery({ queryKey: keys.provider(id), queryFn: () => api.getProvider(id), enabled: !!id });
 
+/**
+ * Home nearby rail. GPS is optional (Near me only). When GPS returns 0
+ * geo-tagged matches, fall back to area/city browse so the rail is never
+ * empty while area providers exist. Labels must use `mode` — never claim
+ * "Nearby" for area fallback.
+ */
 export const useNearbyProviders = (
   area: string,
   engagement = '',
@@ -48,15 +65,37 @@ export const useNearbyProviders = (
       engagement,
       coords ? `${coords.lat.toFixed(3)},${coords.lng.toFixed(3)}` : '',
     ),
-    queryFn: () =>
-      coords
-        ? api.getNearbyByCoords({
-            lat: coords.lat,
-            lng: coords.lng,
-            radiusKm: 10,
-            limit: 5,
-          })
-        : api.getNearbyProviders(area, 5, engagement || undefined),
+    queryFn: async (): Promise<NearbyRailResult> => {
+      const areaMode: NearbyRailMode = area === AREA_ALL ? 'city' : 'area';
+      if (!coords) {
+        const items = await api.getNearbyProviders(area, 5, engagement || undefined);
+        return { items, mode: areaMode, nearby: false };
+      }
+
+      const gps = await api.getNearbyByCoords({
+        lat: coords.lat,
+        lng: coords.lng,
+        radiusKm: 10,
+        limit: 5,
+      });
+
+      // True GPS hits (or server already inlined area fallback providers).
+      if (gps.nearby && gps.items.length > 0) {
+        return { items: gps.items, mode: 'gps', nearby: true };
+      }
+      if (gps.fallback === 'area' && gps.items.length > 0) {
+        return { items: gps.items, mode: areaMode, nearby: false, fallback: 'area' };
+      }
+
+      // Old backends / empty geo: client-side area refetch so the rail stays usable.
+      const areaItems = await api.getNearbyProviders(area, 5, engagement || undefined);
+      return {
+        items: areaItems,
+        mode: areaMode,
+        nearby: false,
+        fallback: 'area',
+      };
+    },
   });
 
 export const useVerifiedProviders = (engagement = '') =>

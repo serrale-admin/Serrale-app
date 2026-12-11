@@ -75,6 +75,7 @@ jest.mock('../../src/api', () => {
     getProviders: jest.fn(),
     getProvider: jest.fn(),
     getNearbyProviders: jest.fn(),
+    getNearbyByCoords: jest.fn(),
     getVerifiedProviders: jest.fn(),
     getRecentWork: jest.fn(),
     getProviderPastWork: jest.fn(),
@@ -179,6 +180,7 @@ beforeEach(() => {
   (api.getProviders as jest.Mock).mockResolvedValue(PAGE);
   (api.getProvider as jest.Mock).mockResolvedValue(PROVIDER);
   (api.getNearbyProviders as jest.Mock).mockResolvedValue([PROVIDER]);
+  (api.getNearbyByCoords as jest.Mock).mockResolvedValue({ items: [], nearby: false, fallback: 'area' });
   (api.getVerifiedProviders as jest.Mock).mockResolvedValue([PROVIDER]);
   (api.getRecentWork as jest.Mock).mockResolvedValue([]);
   (api.getProviderPastWork as jest.Mock).mockResolvedValue([]);
@@ -203,7 +205,8 @@ describe('bottom-tab routes mount and render', () => {
   it('home renders its brand header and section rails', async () => {
     const { client } = renderScreen(<HomeScreen />);
     expect(screen.getByLabelText('SERRALE')).toBeTruthy();
-    expect(screen.getByText(en.nearbyTitle)).toBeTruthy();
+    // City-wide default uses honest area title (not GPS "Nearby").
+    expect(screen.getByText('Providers in Addis Ababa')).toBeTruthy();
     await settle(client);
   });
 

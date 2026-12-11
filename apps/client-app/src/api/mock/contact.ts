@@ -1,5 +1,4 @@
-import type { Provider } from '../../types';
-import type { ContactRequestPayload, ContactRequestRow } from '../serrale/contact';
+import type { ContactRequestPayload, ContactRequestRow, NearbyByCoordsResult } from '../serrale/contact';
 
 export async function createContactRequest(
   providerId: string,
@@ -58,12 +57,16 @@ export async function saveContactPreferences(_body: {
   return { ok: true };
 }
 
+/**
+ * Mock GPS nearby returns zero geo hits so the home rail exercises the
+ * client area-fallback path (honest label; never empty when area providers exist).
+ */
 export async function getNearbyByCoords(_input: {
   lat: number;
   lng: number;
   radiusKm?: number;
   category?: string;
   limit?: number;
-}): Promise<Provider[]> {
-  return [];
+}): Promise<NearbyByCoordsResult> {
+  return { items: [], nearby: false, fallback: 'area' };
 }

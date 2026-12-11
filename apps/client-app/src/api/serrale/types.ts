@@ -81,6 +81,8 @@ export interface ApiListPayload<T> {
   limit?: number;
   offset?: number;
   nearby?: boolean;
+  /** Present when GPS matched 0 geo-tagged rows and the API fell back to area/city browse. */
+  fallback?: 'area' | null;
 }
 
 export interface ApiSessionCustomer {

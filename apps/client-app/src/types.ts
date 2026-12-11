@@ -35,6 +35,8 @@ export interface Provider {
   providerType?: 'individual' | 'business';
   /** Subset of {temporary, permanent} — omitted when the backend hasn't returned it. */
   engagementTypes?: ('temporary' | 'permanent')[];
+  /** Rounded km from visitor when GPS nearby matched; never raw coordinates. */
+  distanceKm?: number;
 }
 
 export interface Review {

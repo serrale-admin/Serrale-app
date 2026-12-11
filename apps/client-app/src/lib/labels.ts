@@ -17,10 +17,14 @@ export interface Labels {
   tabs: { home: string; search: string; request: string; profile: string };
   searchPlaceholder: string;
   nearbyTitle: string;
+  /** Honest area/city rail title when GPS is off or fell back — {area}. */
+  providersInAreaTitle: string;
   popularTitle: string;
   verifiedTitle: string;
   pastWorkTitle: string;
   viewAll: string;
+  /** Explicit GPS action — never shares the View all control. */
+  nearMeAction: string;
   more: string;
   explore: string;
   adminReviewed: string;
@@ -534,6 +538,12 @@ export interface Labels {
   };
   home: {
     browseNear: string; // {area}
+    locationDenied: string;
+    locationUnavailable: string;
+    locationRetry: string;
+    nearbyEmpty: string;
+    nearbyError: string;
+    showingNearYou: string;
   };
   /**
    * User-facing copy for mapped failure classes and the crash-recovery screen.
@@ -631,10 +641,12 @@ export function labelsFor(lang: Lang): Labels {
     },
     searchPlaceholder: am ? 'ባለሙያ ፈልግ…' : 'Search plumber, painter, nanny…',
     nearbyTitle: am ? 'በአቅራቢያ ያሉ' : 'Nearby providers',
+    providersInAreaTitle: am ? 'በ{area} ያሉ ባለሙያዎች' : 'Providers in {area}',
     popularTitle: am ? 'ታዋቂ ምድቦች' : 'Popular categories',
     verifiedTitle: am ? 'የተረጋገጡ' : 'Verified providers',
     pastWorkTitle: am ? 'የቀደመ ስራ' : 'Recent work',
     viewAll: am ? 'ሁሉንም' : 'View all',
+    nearMeAction: am ? 'በአቅራቢያዬ' : 'Near me',
     more: am ? 'ተጨማሪ' : 'More',
     explore: am ? 'ክፈት' : 'Explore',
     adminReviewed: am ? 'በአስተዳዳሪ የተረጋገጠ' : 'Admin reviewed',
@@ -1287,6 +1299,16 @@ export function labelsFor(lang: Lang): Labels {
     },
     home: {
       browseNear: am ? 'በ{area} አካባቢ ያሉ ባለሙያዎችን ያስሱ' : 'Browse providers near {area}',
+      locationDenied: am
+        ? 'የአካባቢ ፍቃድ ተከልክሏል። በአካባቢዎ ያሉ ባለሙያዎችን እናሳያለን።'
+        : 'Location permission denied. Showing providers in your area.',
+      locationUnavailable: am
+        ? 'አካባቢ ማግኘት አልተቻለም። በአካባቢዎ ያሉ ባለሙያዎችን እናሳያለን። እንደገና ይሞክሩ።'
+        : 'Could not get your location. Showing providers in your area. Tap Near me to retry.',
+      locationRetry: am ? 'እንደገና ሞክር' : 'Retry location',
+      nearbyEmpty: am ? 'በዚህ አካባቢ ባለሙያ አልተገኘም።' : 'No providers found in this area yet.',
+      nearbyError: am ? 'ባለሙያዎችን መጫን አልተቻለም።' : 'Could not load providers.',
+      showingNearYou: am ? 'በአቅራቢያዎ ያሉ ባለሙያዎች' : 'Showing providers near you',
     },
     errors: {
       retry: am ? 'እንደገና ሞክር' : 'Try again',

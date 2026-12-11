@@ -39,6 +39,8 @@ export default function ProvidersScreen() {
   const labels = useLabels();
   const params = useLocalSearchParams<{ q?: string; categoryId?: string }>();
   const area = useAppStore((s) => s.area);
+  const lang = useAppStore((s) => s.lang);
+  const am = lang === 'am';
   const setArea = useAppStore((s) => s.setArea);
   const filters = useAppStore((s) => s.filters);
   const toggleQuick = useAppStore((s) => s.toggleQuick);
@@ -88,19 +90,23 @@ export default function ProvidersScreen() {
   };
 
   const clearAppliedArea = () => {
+    // Clear area from free-text residual when area came from Smart Search filter.
     const residual = (providers.data?.residualQuery || '').trim();
     if (residual) {
       commit(residual);
       return;
     }
     const areaName = appliedArea?.name || '';
-    if (!areaName) return;
-    const stripped = submitted
-      .replace(new RegExp(`\\b(in|at|near|around)\\s+${areaName}\\b`, 'ig'), ' ')
-      .replace(new RegExp(`\\b${areaName}\\b`, 'ig'), ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    commit(stripped);
+    const areaNameAm = appliedArea?.name_am || '';
+    if (!areaName && !areaNameAm) return;
+    let stripped = submitted;
+    for (const name of [areaName, areaNameAm].filter(Boolean)) {
+      stripped = stripped
+        .replace(new RegExp(`\\b(in|at|near|around)\\s+${name}\\b`, 'ig'), ' ')
+        .replace(new RegExp(`\\b${name}\\b`, 'ig'), ' ')
+        .replace(new RegExp(`(በ|ከ|ወደ)${name}`, 'g'), ' ');
+    }
+    commit(stripped.replace(/\s+/g, ' ').trim());
   };
 
   const onSuggestion = (s: SearchSuggestion) => {
@@ -108,6 +114,9 @@ export default function ProvidersScreen() {
       router.push('/(tabs)/request');
       return;
     }
+    // Area suggestion applies area filter (append "in {area}") — same as web.
+    // Keep EN area token in the committed query so backend extractAreaFromQuery works;
+    // Amharic display uses appliedArea.name_am on the active-filter chip.
     if (s.type === 'area' && s.label) {
       commit(submitted ? `${submitted} in ${s.label}`.trim() : s.label);
       return;
@@ -185,9 +194,10 @@ export default function ProvidersScreen() {
         </View>
       </View>
 
-      {/* Search assistance (keyword Smart Search — not AI) */}
+      {/* Search assistance (keyword Smart Search / Sira — not AI) */}
       {assistOpen && (assist.shortQueryHint || assist.loading || assist.suggestions.length > 0) && (
         <View style={styles.assistCard} accessibilityLabel={labels.a11y.searchSuggestions}>
+          <Text style={styles.assistHeading}>{labels.providersList.smartSearchLabel}</Text>
           {assist.shortQueryHint && (
             <View style={styles.assistLoading}>
               <Icon name="ph-magnifying-glass" size={15} color={colors.muted} />
@@ -234,7 +244,9 @@ export default function ProvidersScreen() {
         {appliedArea?.name ? (
           <View style={styles.areaFilterRow}>
             <Chip
-              label={fill(labels.providersList.areaFilterActive, { area: appliedArea.name })}
+              label={fill(labels.providersList.areaFilterActive, {
+                area: am && appliedArea.name_am ? appliedArea.name_am : appliedArea.name,
+              })}
               iconName="ph-map-pin"
               active
               height={30}
@@ -324,6 +336,16 @@ const styles = StyleSheet.create({
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   softChip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: colors.borderField, backgroundColor: colors.surface },
   softChipText: { fontSize: 12.5, fontFamily: fonts.semibold, color: colors.text },
+  assistHeading: {
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 4,
+    fontSize: 11,
+    fontFamily: fonts.semibold,
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
   assistCard: {
     marginHorizontal: 16,
     marginBottom: 10,

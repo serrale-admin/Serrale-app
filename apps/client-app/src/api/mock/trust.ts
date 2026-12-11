@@ -12,9 +12,6 @@ export async function fetchNotificationPreferences() {
 export async function updateNotificationPreferences(input: { push_enabled: boolean }) {
   return { push_enabled: input.push_enabled };
 }
-export async function registerPushToken() {
-  return { id: 'mock' };
-}
 export async function fetchCustomerTrust(customerId: string) {
   return {
     customer: {

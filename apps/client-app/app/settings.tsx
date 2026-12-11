@@ -65,14 +65,17 @@ export default function SettingsScreen() {
     },
   });
 
-  const pushEnabled = prefsQuery.data?.push_enabled !== false;
+  // Preference UI error must NOT default to "On" — unknown/error stays honest.
+  const pushEnabled = prefsQuery.data?.push_enabled === true;
   const pushValue = !canLoadPrefs
     ? undefined
     : prefsQuery.isLoading
       ? '…'
-      : pushEnabled
-        ? t.on
-        : t.off;
+      : prefsQuery.isError || prefsQuery.data == null
+        ? '—'
+        : pushEnabled
+          ? t.on
+          : t.off;
 
   const openUrl = async (url: string) => {
     try {

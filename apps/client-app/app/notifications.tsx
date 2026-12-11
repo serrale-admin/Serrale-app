@@ -56,7 +56,9 @@ export default function NotificationsScreen() {
   const onOpen = async (id: string, payload: Record<string, unknown>) => {
     try {
       await api.markNotificationRead(id);
+      // Single mark-read must invalidate unread badge (home header).
       void qc.invalidateQueries({ queryKey: ['directory-notifications'] });
+      void qc.invalidateQueries({ queryKey: ['directory-notifications-unread'] });
     } catch {
       // non-blocking
     }

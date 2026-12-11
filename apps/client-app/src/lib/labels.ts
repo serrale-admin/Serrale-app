@@ -293,6 +293,10 @@ export interface Labels {
     suggestOpensRequest: string; // {label}
     suggestSearch: string; // {label} {count}
     suggestCount: string; // {n}
+    suggestHint: string;
+    smartSearchLabel: string;
+    areaFilterActive: string; // {area}
+    clearAreaFilter: string;
   };
   categoryDetail: {
     providersNear: string; // {count} {area}
@@ -997,6 +1001,10 @@ export function labelsFor(lang: Lang): Labels {
         : '{label}. Opens the service request form',
       suggestSearch: am ? 'የፍለጋ ጥቆማ፡ {label}{count}' : 'Search suggestion: {label}{count}',
       suggestCount: am ? '፣ {n} ባለሙያዎች' : ', {n} providers',
+      suggestHint: am ? 'ለጥቆማዎች ቢያንስ 2 ፊደሎችን ይጻፉ' : 'Type at least 2 characters for suggestions',
+      smartSearchLabel: am ? 'ብልህ ፍለጋ' : 'Smart Search',
+      areaFilterActive: am ? 'አካባቢ፡ {area}' : 'Area: {area}',
+      clearAreaFilter: am ? 'አካባቢ አጽዳ' : 'Clear area',
     },
     categoryDetail: {
       providersNear: am ? '{count} ባለሙያዎች በ{area} አካባቢ' : '{count} providers near {area}',

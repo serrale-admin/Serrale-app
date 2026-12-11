@@ -83,6 +83,9 @@ export interface ApiListPayload<T> {
   nearby?: boolean;
   /** Present when GPS matched 0 geo-tagged rows and the API fell back to area/city browse. */
   fallback?: 'area' | null;
+  /** Keyword Smart Search — area parsed from free text (not AI). */
+  appliedArea?: { slug?: string; name?: string; name_am?: string } | null;
+  residualQuery?: string;
 }
 
 export interface ApiSessionCustomer {

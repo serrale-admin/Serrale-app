@@ -50,11 +50,12 @@ export const GROUP_NAMES = [
   'Repairs & Maintenance',
   'Moving & Transport',
   'Health & Wellness',
+  'Digital & Creative',
 ];
 
 /**
- * Category presentation list keyed by the EXACT 24 backend ontology slugs
- * (backend/src/services/directorySearchOntology.ts). `id` === backend
+ * Category presentation list keyed by the EXACT backend ontology slugs
+ * (backend/src/services/directorySearchOntology.ts — 27 slugs). `id` === backend
  * `category_slug`; `name`/`am` are copied from the ontology's label_en/label_am.
  * `count` is a placeholder that live GET /categories `{ counts }` overwrites.
  *
@@ -94,6 +95,11 @@ export const CATS: Category[] = [
   { id: 'caregivers', name: 'Caregivers', am: 'ተንከባካቢዎች', icon: 'ph-hand-heart', count: 0, group: 'Health & Wellness', subs: ['Elderly care', 'Patient care', 'Home support'] },
   { id: 'physiotherapists', name: 'Physiotherapists', am: 'የፊዚዮቴራፒ ባለሙያዎች', icon: 'ph-heartbeat', count: 0, group: 'Health & Wellness', subs: ['Rehabilitation', 'Massage therapy', 'Physical therapy'] },
   { id: 'personal-trainers', name: 'Personal Trainers', am: 'የግል አሰልጣኞች', icon: 'ph-barbell', count: 0, group: 'Health & Wellness', subs: ['Fitness coaching', 'Gym training', 'Home workout'] },
+
+  // ── Digital & Creative (backend ontology — keep counts honest vs live providers) ─
+  { id: 'web-developers', name: 'Web Developers', am: 'የድር ገንቢዎች', icon: 'ph-code', count: 0, group: 'Digital & Creative', subs: ['Business website', 'Landing page', 'Web app maintenance'] },
+  { id: 'digital-marketing', name: 'Digital Marketing', am: 'ዲጂታል ማርኬቲንግ', icon: 'ph-megaphone', count: 0, group: 'Digital & Creative', subs: ['Social media', 'SEO', 'Paid ads'] },
+  { id: 'graphic-designers', name: 'Graphic Designers', am: 'ግራፊክ ዲዛይነሮች', icon: 'ph-palette', count: 0, group: 'Digital & Creative', subs: ['Logo design', 'Brand identity', 'Social graphics'] },
 ];
 
 /** Exact ontology slug list — the source of truth GET /categories counts key on. */

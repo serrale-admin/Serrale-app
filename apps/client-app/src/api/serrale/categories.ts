@@ -13,7 +13,7 @@ interface CategoryCountsPayload {
 
 /**
  * Fetches live per-slug provider counts and merges them into the ontology-aligned
- * presentation list. The 24 local slugs are always present (in ontology order);
+ * presentation list. All local ontology slugs are always present (zero-filled);
  * any extra slug the backend reports that we do not know locally is appended via
  * the graceful `adaptCategory` fallback so nothing live is hidden.
  */

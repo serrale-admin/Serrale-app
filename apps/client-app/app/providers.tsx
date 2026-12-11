@@ -77,16 +77,39 @@ export default function ProvidersScreen() {
 
   // Suggestions show while the input differs from the committed query.
   const assist = useSearchSuggest(search);
-  const assistOpen = search.trim().length >= MIN_SUGGEST_LENGTH && search.trim() !== submitted.trim();
+  const assistOpen =
+    (assist.shortQueryHint || search.trim().length >= MIN_SUGGEST_LENGTH) &&
+    search.trim() !== submitted.trim();
+  const appliedArea = providers.data?.appliedArea ?? null;
 
   const commit = (value: string) => {
     setSearch(value);
     setSubmitted(value);
   };
 
+  const clearAppliedArea = () => {
+    const residual = (providers.data?.residualQuery || '').trim();
+    if (residual) {
+      commit(residual);
+      return;
+    }
+    const areaName = appliedArea?.name || '';
+    if (!areaName) return;
+    const stripped = submitted
+      .replace(new RegExp(`\\b(in|at|near|around)\\s+${areaName}\\b`, 'ig'), ' ')
+      .replace(new RegExp(`\\b${areaName}\\b`, 'ig'), ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    commit(stripped);
+  };
+
   const onSuggestion = (s: SearchSuggestion) => {
     if (s.type === 'fallback_request_help') {
       router.push('/(tabs)/request');
+      return;
+    }
+    if (s.type === 'area' && s.label) {
+      commit(submitted ? `${submitted} in ${s.label}`.trim() : s.label);
       return;
     }
     if (s.categorySlug) {
@@ -162,10 +185,16 @@ export default function ProvidersScreen() {
         </View>
       </View>
 
-      {/* Search assistance */}
-      {assistOpen && (assist.loading || assist.suggestions.length > 0) && (
+      {/* Search assistance (keyword Smart Search — not AI) */}
+      {assistOpen && (assist.shortQueryHint || assist.loading || assist.suggestions.length > 0) && (
         <View style={styles.assistCard} accessibilityLabel={labels.a11y.searchSuggestions}>
-          {assist.loading && assist.suggestions.length === 0 && (
+          {assist.shortQueryHint && (
+            <View style={styles.assistLoading}>
+              <Icon name="ph-magnifying-glass" size={15} color={colors.muted} />
+              <Text style={styles.assistLoadingText}>{labels.providersList.suggestHint}</Text>
+            </View>
+          )}
+          {assist.loading && assist.suggestions.length === 0 && !assist.shortQueryHint && (
             <View style={styles.assistLoading}>
               <ActivityIndicator size="small" color={colors.green800} accessibilityLabel={labels.a11y.loadingSuggestions} />
               <Text style={styles.assistLoadingText}>{labels.providersList.searching}</Text>
@@ -202,6 +231,20 @@ export default function ProvidersScreen() {
         <Text style={styles.count}>
           <Text style={{ color: colors.text, fontFamily: fonts.bold }}>{total}</Text> {labels.providersWord}{suffix}
         </Text>
+        {appliedArea?.name ? (
+          <View style={styles.areaFilterRow}>
+            <Chip
+              label={fill(labels.providersList.areaFilterActive, { area: appliedArea.name })}
+              iconName="ph-map-pin"
+              active
+              height={30}
+              onPress={clearAppliedArea}
+            />
+            <Pressable onPress={clearAppliedArea} hitSlop={8} accessibilityRole="button" accessibilityLabel={labels.providersList.clearAreaFilter}>
+              <Text style={styles.clearArea}>{labels.providersList.clearAreaFilter}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
           <Chip
             label={labels.filter.engagementTemporary}
@@ -301,6 +344,8 @@ const styles = StyleSheet.create({
   assistCount: { fontSize: 12, fontFamily: fonts.bold, color: colors.green800 },
   countWrap: { paddingHorizontal: 16, paddingBottom: 8 },
   count: { fontSize: 13.5, color: colors.muted, marginBottom: 9, fontFamily: fonts.regular },
+  areaFilterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 9 },
+  clearArea: { fontSize: 12.5, fontFamily: fonts.semibold, color: colors.green800 },
   results: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24, gap: 10 },
   emptyActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, justifyContent: 'center', marginTop: 18 },
 });

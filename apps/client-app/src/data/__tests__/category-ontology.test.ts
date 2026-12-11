@@ -8,29 +8,32 @@ import { AREA_ALL, AREAS, CATEGORY_SLUGS, CATS, GROUP_NAMES } from '../mock';
  */
 const BACKEND_ONTOLOGY: Record<string, [string, string]> = {
   painters: ['Painters', 'ቀለም ቀቢዎች'],
-  plumbers: ['Plumbers', 'ቧንቧ ሰራተኞች'],
-  electricians: ['Electricians', 'ኤሌክትሪሺያኖች'],
-  cleaners: ['Cleaners', 'አጽጂዎች'],
+  plumbers: ['Plumbers', 'የቧንቧ ባለሙያዎች'],
+  electricians: ['Electricians', 'የኤሌክትሪክ ባለሙያዎች'],
+  cleaners: ['Cleaners', 'የጽዳት ባለሙያዎች'],
   nannies: ['Nannies', 'ሞግዚቶች'],
-  carpenters: ['Carpenters', 'አናጺዎች'],
-  masons: ['Masons', 'ግንበኞች'],
-  welders: ['Welders', 'ብየዳ ሰራተኞች'],
-  'cctv-installation': ['CCTV Installation', 'ሲሲቲቪ ተከላ'],
+  carpenters: ['Carpenters', 'አናጢዎች'],
+  masons: ['Masons', 'የግንባታ ባለሙያዎች'],
+  welders: ['Welders', 'የብየዳ ባለሙያዎች'],
+  'cctv-installation': ['CCTV Installation', 'የሲሲቲቪ ተከላ'],
   'home-repair': ['Home Repair', 'የቤት ጥገና'],
   gardeners: ['Gardeners', 'አትክልተኞች'],
-  drivers: ['Drivers', 'አሽከርካሪዎች'],
-  'home-care-nurses': ['Home Care Nurses', 'የቤት ነርሶች'],
-  caregivers: ['Caregivers', 'እንክብካቤ ሰጪዎች'],
-  'moving-service': ['Moving Service', 'የማዛወር አገልግሎት'],
+  drivers: ['Drivers', 'ሹፌሮች'],
+  'home-care-nurses': ['Home Care Nurses', 'የቤት እንክብካቤ ነርሶች'],
+  caregivers: ['Caregivers', 'ተንከባካቢዎች'],
+  'moving-service': ['Moving Service', 'የእቃ ማንቀሳቀስ አገልግሎት'],
   'truck-rental': ['Truck Rental', 'የጭነት መኪና ኪራይ'],
-  'delivery-service': ['Delivery Service', 'የማድረስ አገልግሎት'],
+  'delivery-service': ['Delivery Service', 'የዴሊቨሪ አገልግሎት'],
   'phone-repair': ['Phone Repair', 'የስልክ ጥገና'],
   'computer-repair': ['Computer Repair', 'የኮምፒውተር ጥገና'],
-  'appliance-repair': ['Appliance Repair', 'የዕቃ ጥገና'],
-  'generator-repair': ['Generator Repair', 'የጄኔሬተር ጥገና'],
+  'appliance-repair': ['Appliance Repair', 'የቤት መሳሪያ ጥገና'],
+  'generator-repair': ['Generator Repair', 'የጀነሬተር ጥገና'],
   'car-mechanics': ['Car Mechanics', 'የመኪና መካኒኮች'],
-  physiotherapists: ['Physiotherapists', 'ፊዚዮቴራፒስቶች'],
+  physiotherapists: ['Physiotherapists', 'የፊዚዮቴራፒ ባለሙያዎች'],
   'personal-trainers': ['Personal Trainers', 'የግል አሰልጣኞች'],
+  'web-developers': ['Web Developers', 'የድር ገንቢዎች'],
+  'digital-marketing': ['Digital Marketing', 'ዲጂታል ማርኬቲንግ'],
+  'graphic-designers': ['Graphic Designers', 'ግራፊክ ዲዛይነሮች'],
 };
 
 /** Phantom categories that must never reappear (unknown to the backend). */
@@ -43,12 +46,12 @@ const PHANTOM_SLUGS = [
 const CANONICAL_AREAS = ['Addis Ababa', 'Ayat', 'Bole', 'CMC', 'Kazanchis', 'Megenagna', 'Piassa', 'Summit', 'Yeka'];
 
 describe('category ontology alignment (Task 5 amendment)', () => {
-  it('has exactly the 24 backend ontology slugs — no more, no less', () => {
+  it('has exactly the backend ontology slugs — no more, no less', () => {
     const backendSlugs = Object.keys(BACKEND_ONTOLOGY).sort();
     const mobileSlugs = CATS.map((c) => c.id).sort();
     expect(mobileSlugs).toEqual(backendSlugs);
-    expect(CATS).toHaveLength(24);
-    expect(new Set(mobileSlugs).size).toBe(24);
+    expect(CATS).toHaveLength(27);
+    expect(new Set(mobileSlugs).size).toBe(27);
   });
 
   it('exports CATEGORY_SLUGS mirroring the list', () => {
@@ -70,8 +73,14 @@ describe('category ontology alignment (Task 5 amendment)', () => {
     }
   });
 
-  it('assigns every category to one of the four web-aligned groups', () => {
-    expect(GROUP_NAMES).toEqual(['Home Services', 'Repairs & Maintenance', 'Moving & Transport', 'Health & Wellness']);
+  it('assigns every category to one of the web-aligned groups', () => {
+    expect(GROUP_NAMES).toEqual([
+      'Home Services',
+      'Repairs & Maintenance',
+      'Moving & Transport',
+      'Health & Wellness',
+      'Digital & Creative',
+    ]);
     for (const c of CATS) {
       expect(GROUP_NAMES).toContain(c.group);
     }

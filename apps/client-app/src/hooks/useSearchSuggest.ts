@@ -36,11 +36,12 @@ export function __clearSuggestCache() {
 }
 
 /**
- * Debounced, cancellable typeahead against GET /search/suggest.
+ * Debounced, cancellable typeahead against GET /search/suggest (keyword Smart Search).
  *
  * Guarantees:
  *  - a request fires only after `SUGGEST_DEBOUNCE_MS` of typing silence and only
  *    for queries of at least MIN_SUGGEST_LENGTH characters;
+ *  - short queries (1 char) set `shortQueryHint` so the UI is not silently empty;
  *  - changing the query aborts the in-flight request (AbortController — the
  *    http layer propagates the signal) and invalidates its result, so
  *    suggestions for query A can NEVER render once the query is B;
@@ -48,7 +49,11 @@ export function __clearSuggestCache() {
  *    recent query re-renders instantly without a network call;
  *  - `loading` is true only while a fetch for the CURRENT query is pending.
  */
-export function useSearchSuggest(query: string): { suggestions: SearchSuggestion[]; loading: boolean } {
+export function useSearchSuggest(query: string): {
+  suggestions: SearchSuggestion[];
+  loading: boolean;
+  shortQueryHint: boolean;
+} {
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -104,5 +109,10 @@ export function useSearchSuggest(query: string): { suggestions: SearchSuggestion
     };
   }, [query]);
 
-  return { suggestions, loading };
+  const trimmedLen = query.trim().length;
+  return {
+    suggestions,
+    loading,
+    shortQueryHint: trimmedLen > 0 && trimmedLen < MIN_SUGGEST_LENGTH,
+  };
 }

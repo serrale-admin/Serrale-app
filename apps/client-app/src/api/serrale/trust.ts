@@ -46,6 +46,19 @@ export async function registerPushToken(token: string, platform: 'expo' | 'ios' 
   });
 }
 
+export async function fetchNotificationPreferences(): Promise<{ push_enabled: boolean }> {
+  return http(`${DIRECTORY}/notification-preferences`);
+}
+
+export async function updateNotificationPreferences(input: {
+  push_enabled: boolean;
+}): Promise<{ push_enabled: boolean }> {
+  return http(`${DIRECTORY}/notification-preferences`, {
+    method: 'PATCH',
+    body: input,
+  });
+}
+
 export interface CustomerTrustProfile {
   id: string;
   display_name: string;

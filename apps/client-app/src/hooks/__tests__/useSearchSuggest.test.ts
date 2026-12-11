@@ -76,7 +76,7 @@ describe('useSearchSuggest', () => {
     expect(mockSuggest.mock.calls[0][0]).toBe('clea');
   });
 
-  it('skips queries below the minimum useful length', () => {
+  it('skips queries below the minimum useful length but surfaces a short-query hint', () => {
     const { result, rerender } = renderHook(({ q }: { q: string }) => useSearchSuggest(q), { initialProps: { q: 'p' } });
     act(() => {
       jest.advanceTimersByTime(SUGGEST_DEBOUNCE_MS * 2);
@@ -84,9 +84,11 @@ describe('useSearchSuggest', () => {
     expect(mockSuggest).not.toHaveBeenCalled();
     expect(result.current.suggestions).toEqual([]);
     expect(result.current.loading).toBe(false);
+    expect(result.current.shortQueryHint).toBe(true);
 
     rerender({ q: '' });
     expect(result.current.suggestions).toEqual([]);
+    expect(result.current.shortQueryHint).toBe(false);
   });
 
   it('NEVER shows a stale result for a different query (cancellation)', async () => {

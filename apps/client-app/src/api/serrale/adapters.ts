@@ -106,5 +106,20 @@ export function toProviderPage(payload: ApiProvider[] | import('./types').ApiLis
   const limit = !isArray && typeof payload.limit === 'number' ? payload.limit : PAGE_SIZE;
   const offset = !isArray && typeof payload.offset === 'number' ? payload.offset : page * PAGE_SIZE;
   const hasMore = offset + rows.length < total;
-  return { items, page, pageSize: limit, total, hasMore };
+  const applied = !isArray && payload.appliedArea && payload.appliedArea.name
+    ? {
+        slug: payload.appliedArea.slug || payload.appliedArea.name.toLowerCase().replace(/\s+/g, '-'),
+        name: payload.appliedArea.name,
+        name_am: payload.appliedArea.name_am,
+      }
+    : undefined;
+  return {
+    items,
+    page,
+    pageSize: limit,
+    total,
+    hasMore,
+    appliedArea: applied ?? null,
+    residualQuery: !isArray ? payload.residualQuery : undefined,
+  };
 }

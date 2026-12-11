@@ -81,6 +81,9 @@ export interface ApiListPayload<T> {
   limit?: number;
   offset?: number;
   nearby?: boolean;
+  /** Keyword Smart Search — area parsed from free text (not AI). */
+  appliedArea?: { slug?: string; name?: string; name_am?: string } | null;
+  residualQuery?: string;
 }
 
 export interface ApiSessionCustomer {

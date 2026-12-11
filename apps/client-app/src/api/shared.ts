@@ -2,12 +2,21 @@ import type { Category } from '../types';
 
 export const PAGE_SIZE = 20;
 
+export interface AppliedSearchArea {
+  slug: string;
+  name: string;
+  name_am?: string;
+}
+
 export interface Page<T> {
   items: T[];
   page: number;
   pageSize: number;
   total: number;
   hasMore: boolean;
+  /** Present on /search when free text named an area (keyword Smart Search). */
+  appliedArea?: AppliedSearchArea | null;
+  residualQuery?: string;
 }
 
 export function paginate<T>(all: T[], page: number, pageSize = PAGE_SIZE): Page<T> {

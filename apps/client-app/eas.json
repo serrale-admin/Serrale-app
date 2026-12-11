@@ -38,17 +38,15 @@
   "submit": {
     "production": {
       "android": {
-        "serviceAccountKeyPath": "/Users/terusew/Downloads/serrale-68125e105a6c.json",
         "track": "production",
-        "releaseStatus": "completed",
+        "releaseStatus": "draft",
         "changesNotSentForReview": false
       }
     },
     "alpha": {
       "android": {
-        "serviceAccountKeyPath": "/Users/terusew/Downloads/serrale-68125e105a6c.json",
         "track": "alpha",
-        "releaseStatus": "completed",
+        "releaseStatus": "draft",
         "changesNotSentForReview": false
       }
     }

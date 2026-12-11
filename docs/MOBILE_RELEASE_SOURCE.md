@@ -43,12 +43,13 @@ Do **not** invent missing files. The next intentional EAS production build from 
 
 ```text
 branch:  main (or a release branch cut from it after merge)
-commit:  d856017696077c34a26c6898a6ecd3a156937416
-         (main tip as of PR 0 base; re-record SHA if main moves)
-app.json: version 1.0.4 / android.versionCode 6
+commit:  <main tip SHA at build time — record the exact SHA in the release note>
+app.json: version 1.0.4 / android.versionCode 6  (do not bump without approval)
 ```
 
-**Do not bump `version` / `versionCode` and do not `eas submit` without Natty’s approval.** Play already has higher codes (15); any new upload must be planned against that ceiling.
+Do **not** pin an old SHA (e.g. `d856017…`) as the forever source — the next build is whatever `main` tip is when the build starts. Capture that SHA in the release note / EAS metadata after the build.
+
+**Do not bump `version` / `versionCode` and do not `eas submit` without Natty’s approval.** Play already has higher codes (15); any new upload must be planned against that ceiling. `eas.json` production `releaseStatus` is **`draft`**.
 
 If EAS later becomes authenticated, re-check `eas build:list` / Expo dashboard for git SHA metadata on builds that shipped 1.0.6 (15) and update this doc with that SHA.
 
@@ -85,9 +86,13 @@ EAS profile env (see `apps/client-app/eas.json`):
 
 ## EAS submit tracks (`apps/client-app/eas.json`)
 
-| Submit profile | Android Play track | Purpose |
-|---|---|---|
-| `production` | **`production`** | Real Play Production uploads (was incorrectly `alpha`) |
-| `alpha` | `alpha` | Explicit testing / internal track — use this for non-prod submits |
+| Submit profile | Android Play track | `releaseStatus` | Purpose |
+|---|---|---|---|
+| `production` | **`production`** | **`draft`** | Real Play Production uploads land as drafts until approved |
+| `alpha` | `alpha` | **`draft`** | Explicit testing / internal track |
 
-This PR only corrects the track mapping. It does **not** bump versions and does **not** run `eas submit`.
+### `serviceAccountKeyPath`
+
+Do **not** commit machine-local Google Play service-account JSON paths into git. Prefer **EAS-managed** credentials (`eas credentials` / Expo dashboard). If a local path is needed on a developer machine, set it only in an untracked local override — never in the shared `eas.json`.
+
+This PR corrects track mapping + draft release status. It does **not** bump versions and does **not** run `eas submit`.

@@ -29,6 +29,7 @@ import { logger } from '../src/lib/logger';
 import { queryClient } from '../src/lib/queryClient';
 import { colors } from '../src/lib/theme';
 import { initializeSessionManager } from '../src/lib/session-manager';
+import { wireDirectoryPushListeners } from '../src/lib/push-listeners';
 import { registerDirectoryPushIfPossible } from '../src/lib/push-registration';
 import { useAppStore } from '../src/store/appStore';
 
@@ -69,11 +70,20 @@ export default function RootLayout() {
 
   const loggedIn = useAppStore((s) => s.loggedIn);
   const sessionReady = useAppStore((s) => s.sessionReady);
+  const activeSession = useAppStore((s) => s.activeSession);
+  const providerProfile = useAppStore((s) => s.providerProfile);
+
+  useEffect(() => wireDirectoryPushListeners(), []);
+
   useEffect(() => {
-    if (sessionReady && loggedIn) {
+    // Register for customer sessions and provider-only sessions alike.
+    const hasSession =
+      sessionReady &&
+      (loggedIn || activeSession === 'provider' || !!providerProfile);
+    if (hasSession) {
       void registerDirectoryPushIfPossible();
     }
-  }, [sessionReady, loggedIn]);
+  }, [sessionReady, loggedIn, activeSession, providerProfile]);
 
   // Tag outgoing requests with the current route template (PII-free) so the
   // network layer can attach it as diagnostic metadata, AND drop a release-health

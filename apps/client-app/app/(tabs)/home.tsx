@@ -1,7 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as api from '../../src/api';
 import CategoryCard from '../../src/components/CategoryCard';
 import EngagementFilterChip from '../../src/components/EngagementFilterChip';
 import FilterSheet from '../../src/components/FilterSheet';
@@ -39,16 +41,32 @@ export default function HomeScreen() {
   const [gpsBusy, setGpsBusy] = useState(false);
   const showToast = useAppStore((state) => state.showToast);
 
+  const loggedIn = useAppStore((state) => state.loggedIn);
+  const sessionReady = useAppStore((state) => state.sessionReady);
+  const activeSession = useAppStore((state) => state.activeSession);
+  const providerProfile = useAppStore((state) => state.providerProfile);
+  const canLoadNotifications =
+    sessionReady && (loggedIn || activeSession === 'provider' || !!providerProfile);
+
   const nearby = useNearbyProviders(area, engagement, gps);
   const verified = useVerifiedProviders(engagement);
   const recent = useRecentWork();
   const categories = useCategories();
+  const unreadQuery = useQuery({
+    queryKey: ['directory-notifications-unread', activeSession],
+    queryFn: () => api.fetchNotifications({ unreadOnly: true, limit: 1 }),
+    enabled: canLoadNotifications,
+    refetchInterval: 60_000,
+  });
+  const unreadCount = canLoadNotifications ? unreadQuery.data?.unread_count ?? 0 : 0;
   const gpsKey = gps ? `${gps.lat.toFixed(3)},${gps.lng.toFixed(3)}` : '';
   const { refreshing, onRefresh } = usePullToRefresh(
     keys.categories,
     keys.nearby(area, engagement, gpsKey),
     keys.verified(engagement),
     keys.recentWork,
+    ['directory-notifications-unread', activeSession],
+    ['directory-notifications', activeSession],
   );
 
   const liveCats = categories.data?.length ? categories.data : CATS;
@@ -137,6 +155,20 @@ export default function HomeScreen() {
               ) : (
                 <Icon name="ph-arrow-clockwise" size={20} color={colors.green900} />
               )}
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
+              onPress={() => router.push('/notifications')}
+              hitSlop={2}
+              accessibilityRole="button"
+              accessibilityLabel={labels.common.notifications}
+            >
+              <Icon name="ph-bell" size={21} color={colors.green900} />
+              {unreadCount > 0 ? (
+                <View style={styles.badge} accessibilityLabel={`${unreadCount} unread`}>
+                  <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : String(unreadCount)}</Text>
+                </View>
+              ) : null}
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
@@ -361,7 +393,27 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   locationText: { maxWidth: 94, fontSize: 12.5, fontFamily: fonts.semibold, color: colors.text },
-  headerButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  headerButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    position: 'relative',
+  },
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 2,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 3,
+    borderRadius: 8,
+    backgroundColor: colors.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontSize: 9, fontFamily: fonts.bold, color: colors.green900 },
   heroWrap: { paddingHorizontal: layout.gutter },
   search: {
     height: 48,

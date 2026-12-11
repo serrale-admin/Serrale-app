@@ -48,6 +48,7 @@ export default function NotificationsScreen() {
     mutationFn: () => api.markAllNotificationsRead(),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['directory-notifications'] });
+      void qc.invalidateQueries({ queryKey: ['directory-notifications-unread'] });
       showToast(labels.completed, 'ph-check-circle');
     },
   });
@@ -78,7 +79,7 @@ export default function NotificationsScreen() {
         right={
           canLoad && (query.data?.unread_count ?? 0) > 0 ? (
             <Pressable onPress={() => markAll.mutate()} hitSlop={8}>
-              <Text style={styles.markAll}>{labels.errors.retry}</Text>
+              <Text style={styles.markAll}>{labels.settings.markAllRead}</Text>
             </Pressable>
           ) : null
         }
@@ -117,7 +118,7 @@ export default function NotificationsScreen() {
             circle={colors.goldSoft}
             iconColor={colors.goldText}
             title={labels.common.notifications}
-            text={labels.settings.notificationsToast}
+            text={labels.settings.notificationsEmpty}
           />
         </View>
       ) : (

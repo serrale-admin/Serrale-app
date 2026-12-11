@@ -1,7 +1,9 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as api from '../src/api';
 import Card from '../src/components/Card';
 import ListRow from '../src/components/ListRow';
 import LocationSheet from '../src/components/LocationSheet';
@@ -31,16 +33,46 @@ export default function SettingsScreen() {
   const activeSession = useAppStore((s) => s.activeSession);
   const providerProfile = useAppStore((s) => s.providerProfile);
   const loggedIn = useAppStore((s) => s.loggedIn);
+  const sessionReady = useAppStore((s) => s.sessionReady);
   const area = useAppStore((s) => s.area);
   const lang = useAppStore((s) => s.lang);
   const am = lang === 'am';
   const setArea = useAppStore((s) => s.setArea);
   const showToast = useAppStore((s) => s.showToast);
   const [showLocation, setShowLocation] = useState(false);
+  const qc = useQueryClient();
 
   const isProvider = activeSession === 'provider' && !!providerProfile;
   const phoneRaw = isProvider ? providerProfile!.phone : user?.phone || '';
   const phoneDisplay = phoneRaw ? displayEthiopianPhone(phoneRaw) : t.notSet;
+  const canLoadPrefs =
+    sessionReady && (loggedIn || activeSession === 'provider' || !!providerProfile);
+
+  const prefsQuery = useQuery({
+    queryKey: ['notification-preferences', activeSession],
+    queryFn: () => api.fetchNotificationPreferences(),
+    enabled: canLoadPrefs,
+  });
+
+  const prefsMutation = useMutation({
+    mutationFn: (push_enabled: boolean) => api.updateNotificationPreferences({ push_enabled }),
+    onSuccess: (data) => {
+      void qc.setQueryData(['notification-preferences', activeSession], data);
+      showToast(data.push_enabled ? t.pushEnabled : t.pushDisabled, 'ph-bell');
+    },
+    onError: () => {
+      showToast(labels.errors.unknownMessage, 'ph-warning-circle');
+    },
+  });
+
+  const pushEnabled = prefsQuery.data?.push_enabled !== false;
+  const pushValue = !canLoadPrefs
+    ? undefined
+    : prefsQuery.isLoading
+      ? '…'
+      : pushEnabled
+        ? t.on
+        : t.off;
 
   const openUrl = async (url: string) => {
     try {
@@ -52,7 +84,7 @@ export default function SettingsScreen() {
     }
   };
 
-  const profileGroups: SRow[][] = loggedIn
+  const profileGroups: SRow[][] = loggedIn || isProvider
     ? [
         [
           {
@@ -70,7 +102,15 @@ export default function SettingsScreen() {
         ],
         [
           { label: labels.common.language, value: lang === 'am' ? 'አማርኛ' : 'English', onPress: () => router.push('/language') },
-          { label: labels.common.notifications, value: t.on, onPress: () => router.push('/notifications') },
+          {
+            label: labels.common.notifications,
+            value: pushValue,
+            sub: t.notificationsToast,
+            onPress: () => {
+              if (!canLoadPrefs || prefsQuery.isLoading || prefsMutation.isPending) return;
+              prefsMutation.mutate(!pushEnabled);
+            },
+          },
           { label: t.privacy, onPress: () => openUrl(PRIVACY_URL) },
         ],
         [
@@ -122,5 +162,5 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  body: { paddingHorizontal: 16, paddingTop: 4, gap: 13 },
+  body: { padding: 16, gap: 12 },
 });

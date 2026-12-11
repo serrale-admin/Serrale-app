@@ -4,6 +4,15 @@ export async function fetchNotifications() {
 export async function markNotificationRead() {}
 export async function markAllNotificationsRead() {}
 export async function registerPushToken() {
+  return { id: 'mock-token' };
+}
+export async function fetchNotificationPreferences() {
+  return { push_enabled: true };
+}
+export async function updateNotificationPreferences(input: { push_enabled: boolean }) {
+  return { push_enabled: input.push_enabled };
+}
+export async function registerPushToken() {
   return { id: 'mock' };
 }
 export async function fetchCustomerTrust(customerId: string) {

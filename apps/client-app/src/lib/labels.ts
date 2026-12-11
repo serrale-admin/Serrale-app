@@ -366,7 +366,12 @@ export interface Labels {
     defaultArea: string;
     defaultAreaHint: string;
     notificationsToast: string;
+    notificationsEmpty: string;
+    markAllRead: string;
+    pushEnabled: string;
+    pushDisabled: string;
     on: string;
+    off: string;
     privacy: string;
     privacyToast: string;
     terms: string;
@@ -1076,7 +1081,14 @@ export function labelsFor(lang: Lang): Labels {
       defaultArea: am ? 'የማሰስ አካባቢ' : 'Browse area',
       defaultAreaHint: am ? 'ባለሙያዎችን ለማሰስ ተጠቀም' : 'Used when browsing providers',
       notificationsToast: am ? 'የማሳወቂያ ቅንብሮች' : 'Notification settings',
+      notificationsEmpty: am
+        ? 'ገና ማሳወቂያ የለም። የእውቂያ ሙከራዎች እና ዝመናዎች እዚህ ይታያሉ።'
+        : 'No notifications yet. Contact attempts and updates appear here.',
+      markAllRead: am ? 'ሁሉንም እንደተነበበ ምልክት አድርግ' : 'Mark all read',
+      pushEnabled: am ? 'የመግፊያ ማሳወቂያዎች በርተዋል' : 'Push notifications on',
+      pushDisabled: am ? 'የመግፊያ ማሳወቂያዎች ጠፍተዋል' : 'Push notifications off',
       on: am ? 'በርቷል' : 'On',
+      off: am ? 'ጠፍቷል' : 'Off',
       privacy: am ? 'ግላዊነት' : 'Privacy',
       privacyToast: am ? 'የግላዊነት ቅንብሮች' : 'Privacy settings',
       terms: am ? 'ውሎች እና ፖሊሲዎች' : 'Terms & policies',

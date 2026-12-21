@@ -40,35 +40,59 @@ describe('getProviders — only backend-supported params (M-4/M-5)', () => {
     await getProviders({}, 0);
     const [path, opts] = mockHttp.mock.calls[0];
     expect(path).toBe('/public-directory/providers');
-    expect(opts?.query).toEqual({ limit: 20, offset: 0 });
+    expect(opts?.query).toEqual({ limit: 20, offset: 0, location_scope: 'addis_ababa' });
   });
 
   it('maps logical page N to offset N*20', async () => {
     await getProviders({}, 2);
-    expect(mockHttp.mock.calls[0][1]?.query).toEqual({ limit: 20, offset: 40 });
+    expect(mockHttp.mock.calls[0][1]?.query).toEqual({
+      limit: 20,
+      offset: 40,
+      location_scope: 'addis_ababa',
+    });
   });
 
-  it('sends category and a single area', async () => {
+  it('sends category and a single area with default Addis location_scope', async () => {
     await getProviders({ categoryId: 'plumbers', area: 'Bole' });
-    expect(mockHttp.mock.calls[0][1]?.query).toEqual({ limit: 20, offset: 0, category: 'plumbers', area: 'Bole' });
+    expect(mockHttp.mock.calls[0][1]?.query).toEqual({
+      limit: 20,
+      offset: 0,
+      category: 'plumbers',
+      area: 'Bole',
+      location_scope: 'addis_ababa',
+    });
   });
 
-  it('omits area entirely for the city-wide sentinel', async () => {
+  it('omits area entirely for the city-wide sentinel but keeps Addis scope', async () => {
     await getProviders({ area: AREA_ALL });
-    expect(mockHttp.mock.calls[0][1]?.query).toEqual({ limit: 20, offset: 0 });
+    expect(mockHttp.mock.calls[0][1]?.query).toEqual({
+      limit: 20,
+      offset: 0,
+      location_scope: 'addis_ababa',
+    });
   });
 
   it('prefers the explicit area filter over the ambient area', async () => {
     const filters = { ...emptyFilters(), areas: ['Yeka'] };
     await getProviders({ area: 'Bole', filters });
-    expect(mockHttp.mock.calls[0][1]?.query).toEqual({ limit: 20, offset: 0, area: 'Yeka' });
+    expect(mockHttp.mock.calls[0][1]?.query).toEqual({
+      limit: 20,
+      offset: 0,
+      area: 'Yeka',
+      location_scope: 'addis_ababa',
+    });
   });
 
   it('routes free-text search to /search with q', async () => {
     await getProviders({ search: 'water leak' }, 1);
     const [path, opts] = mockHttp.mock.calls[0];
     expect(path).toBe('/public-directory/search');
-    expect(opts?.query).toEqual({ limit: 20, offset: 20, q: 'water leak' });
+    expect(opts?.query).toEqual({
+      limit: 20,
+      offset: 20,
+      q: 'water leak',
+      location_scope: 'addis_ababa',
+    });
   });
 
   it('never sends unsupported filter/sort params, even with a full filter state', async () => {
@@ -84,14 +108,29 @@ describe('getProviders — only backend-supported params (M-4/M-5)', () => {
     };
     await getProviders({ filters, sort: 'Rating' });
     const query = mockHttp.mock.calls[0][1]?.query || {};
-    expect(Object.keys(query).sort()).toEqual(['area', 'limit', 'offset']);
+    expect(Object.keys(query).sort()).toEqual(['area', 'limit', 'location_scope', 'offset']);
+  });
+
+  it('sends Outside Addis region/city without Addis area pollution', async () => {
+    await getProviders({
+      locationScope: 'outside_addis',
+      regionSlug: 'oromia',
+      cityName: 'Adama',
+    });
+    expect(mockHttp.mock.calls[0][1]?.query).toEqual({
+      limit: 20,
+      offset: 0,
+      location_scope: 'outside_addis',
+      region_slug: 'oromia',
+      city_name: 'Adama',
+    });
   });
 
   it('sends engagement when set in filters', async () => {
     const filters = { ...emptyFilters(), engagement: 'temporary' };
     await getProviders({ filters });
     const query = mockHttp.mock.calls[0][1]?.query || {};
-    expect(Object.keys(query).sort()).toEqual(['engagement', 'limit', 'offset']);
+    expect(Object.keys(query).sort()).toEqual(['engagement', 'limit', 'location_scope', 'offset']);
     expect(query.engagement).toBe('temporary');
   });
 
@@ -103,26 +142,40 @@ describe('getProviders — only backend-supported params (M-4/M-5)', () => {
 });
 
 describe('rails and detail-embedded resources', () => {
-  it('getVerifiedProviders sends no illusory verified param', async () => {
+  it('getVerifiedProviders sends no illusory verified param and stays Addis-scoped', async () => {
     await getVerifiedProviders(3);
     const [path, opts] = mockHttp.mock.calls[0];
     expect(path).toBe('/public-directory/providers');
-    expect(opts?.query).toEqual({ limit: 3, offset: 0 });
+    expect(opts?.query).toEqual({ limit: 3, offset: 0, location_scope: 'addis_ababa' });
   });
 
   it('getVerifiedProviders forwards engagement when set', async () => {
     await getVerifiedProviders(3, 'permanent');
-    expect(mockHttp.mock.calls[0][1]?.query).toEqual({ limit: 3, offset: 0, engagement: 'permanent' });
+    expect(mockHttp.mock.calls[0][1]?.query).toEqual({
+      limit: 3,
+      offset: 0,
+      engagement: 'permanent',
+      location_scope: 'addis_ababa',
+    });
   });
 
   it('getNearbyProviders sends area only when not city-wide', async () => {
     await getNearbyProviders('Bole', 5);
-    expect(mockHttp.mock.calls[0][1]?.query).toEqual({ limit: 5, offset: 0, area: 'Bole' });
+    expect(mockHttp.mock.calls[0][1]?.query).toEqual({
+      limit: 5,
+      offset: 0,
+      area: 'Bole',
+      location_scope: 'addis_ababa',
+    });
 
     mockHttp.mockClear();
     mockHttp.mockResolvedValue({ providers: [], total: 0 } as never);
     await getNearbyProviders(AREA_ALL, 5);
-    expect(mockHttp.mock.calls[0][1]?.query).toEqual({ limit: 5, offset: 0 });
+    expect(mockHttp.mock.calls[0][1]?.query).toEqual({
+      limit: 5,
+      offset: 0,
+      location_scope: 'addis_ababa',
+    });
   });
 
   it('getNearbyProviders forwards engagement when set', async () => {
@@ -132,12 +185,14 @@ describe('rails and detail-embedded resources', () => {
       offset: 0,
       area: 'Bole',
       engagement: 'temporary',
+      location_scope: 'addis_ababa',
     });
   });
 
-  it('past work resolves empty WITHOUT a network call; reviews hit the live endpoint', async () => {
+  it('past work returns empty when provider has no gallery; reviews hit the live endpoint', async () => {
+    mockHttp.mockResolvedValueOnce({ id: 'some-id', past_work: [] } as never);
     await expect(getProviderPastWork('some-id')).resolves.toEqual([]);
-    expect(mockHttp).not.toHaveBeenCalled();
+    expect(mockHttp).toHaveBeenCalledWith('/public-directory/providers/some-id');
 
     mockHttp.mockResolvedValue({ reviews: [], total: 0 } as never);
     await expect(getProviderReviews('some-id')).resolves.toEqual([]);
@@ -145,6 +200,23 @@ describe('rails and detail-embedded resources', () => {
       '/public-directory/providers/some-id/reviews',
       expect.objectContaining({ query: { limit: 20, offset: 0 } }),
     );
+  });
+
+  it('past work maps approved gallery images from provider detail', async () => {
+    mockHttp.mockResolvedValueOnce({
+      id: 'p1',
+      area: 'Bole',
+      has_past_work: true,
+      past_work: [{ id: 'w1', url: 'https://example.com/a.jpg', caption: 'Pipe repair' }],
+    } as never);
+    await expect(getProviderPastWork('p1')).resolves.toEqual([
+      expect.objectContaining({
+        id: 'w1',
+        providerId: 'p1',
+        imageUrl: 'https://example.com/a.jpg',
+        title: 'Pipe repair',
+      }),
+    ]);
   });
 });
 

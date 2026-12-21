@@ -186,6 +186,7 @@ export function EthiopianPhoneField({
   errored,
   error,
   compact = false,
+  editable = true,
 }: {
   label: string;
   optional?: boolean;
@@ -194,6 +195,7 @@ export function EthiopianPhoneField({
   errored?: boolean;
   error?: string;
   compact?: boolean;
+  editable?: boolean;
 }) {
   return (
     <View>
@@ -223,6 +225,7 @@ export function EthiopianPhoneField({
             placeholder="9 12 345 678"
             placeholderTextColor={colors.faint}
             style={[styles.phoneInput, compact && styles.phoneInputCompact]}
+            editable={editable}
           />
         </View>
       </LinearGradient>

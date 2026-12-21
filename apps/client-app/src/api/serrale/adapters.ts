@@ -48,13 +48,33 @@ function titleFromSlug(slug: string): string {
     .join(' ');
 }
 
+function adaptPastWorkImages(api: ApiProvider): Provider['pastWorkImages'] {
+  const rows = api.past_work || api.work_images || [];
+  if (!Array.isArray(rows) || rows.length === 0) return undefined;
+  const images = rows
+    .map((row) => {
+      const url = (row.url || row.image_url || '').trim();
+      if (!row?.id || !url) return null;
+      return {
+        id: String(row.id),
+        url,
+        caption: row.caption ?? null,
+        sortOrder: typeof row.sort_order === 'number' ? row.sort_order : undefined,
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => !!row)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  return images.length ? images : undefined;
+}
+
 /**
  * Adapts the REAL public provider row into the app `Provider`. Fields the
- * backend does not expose (verified, availableToday, price, portfolio) are NOT
- * fabricated (contract matrix M-3):
+ * backend does not expose (verified, availableToday, price) are NOT fabricated
+ * (contract matrix M-3):
  *   - rating/reviewCount come from avg_rating/review_count when present; else 0
  *     so the UI hides rating chrome when count is 0,
- *   - verified/availableToday/hasPastWork default to false,
+ *   - verified/availableToday default to false,
+ *   - hasPastWork comes from has_past_work or approved past_work[] when present,
  *   - price defaults to 'Standard' (a neutral label, never shown as a real tier),
  *   - `adminReviewed` is true because appearing in the public list already means
  *     the provider passed admin review server-side (that IS a real signal).
@@ -67,6 +87,14 @@ export function adaptProvider(api: ApiProvider): Provider {
   const reviewCount = Number(api.review_count || 0);
   const avg = api.avg_rating != null ? Number(api.avg_rating) : 0;
   const rating = reviewCount > 0 && Number.isFinite(avg) && avg > 0 ? avg : 0;
+  const pastWorkImages = adaptPastWorkImages(api);
+  const hasPastWork =
+    api.has_past_work === true || (pastWorkImages != null && pastWorkImages.length > 0);
+
+  const locationScope =
+    api.location_scope === 'outside_addis' || api.location_scope === 'addis_ababa'
+      ? api.location_scope
+      : undefined;
 
   return {
     id: api.id,
@@ -75,11 +103,11 @@ export function adaptProvider(api: ApiProvider): Provider {
     categoryId: api.category_slug || '',
     rating,
     reviewCount,
-    area: api.area || 'Addis Ababa',
+    area: api.area || (locationScope === 'outside_addis' ? api.city_name || api.region_slug || 'Ethiopia' : 'Addis Ababa'),
     verified: false,
     adminReviewed: true,
     availableToday: false,
-    hasPastWork: false,
+    hasPastWork,
     exp: experience,
     price: 'Standard',
     description: api.bio || '',
@@ -94,6 +122,10 @@ export function adaptProvider(api: ApiProvider): Provider {
       api.distance_km != null && Number.isFinite(Number(api.distance_km))
         ? Math.round(Number(api.distance_km) * 10) / 10
         : undefined,
+    locationScope,
+    regionSlug: api.region_slug || undefined,
+    cityName: api.city_name || undefined,
+    pastWorkImages,
   };
 }
 

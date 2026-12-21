@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import * as api from '../../src/api';
@@ -324,13 +324,17 @@ export default function ProviderDetailScreen() {
           {work.data && work.data.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 11 }}>
               {work.data.map((w, i) => (
-                <View key={i} style={styles.workCard}>
-                  <View style={[styles.workThumb, { backgroundColor: w.bg }]}>
-                    <Icon name={w.icon} size={32} color="rgba(255,255,255,0.85)" weight="fill" />
-                  </View>
+                <View key={w.id || i} style={styles.workCard}>
+                  {w.imageUrl ? (
+                    <Image source={{ uri: w.imageUrl }} style={styles.workImage} resizeMode="cover" />
+                  ) : (
+                    <View style={[styles.workThumb, { backgroundColor: w.bg }]}>
+                      <Icon name={w.icon} size={32} color="rgba(255,255,255,0.85)" weight="fill" />
+                    </View>
+                  )}
                   <View style={{ padding: 11, paddingVertical: 9 }}>
                     <Text style={styles.workTitle} numberOfLines={1}>{w.title}</Text>
-                    <Text style={styles.workNote} numberOfLines={1}>{w.note}</Text>
+                    {w.note ? <Text style={styles.workNote} numberOfLines={1}>{w.note}</Text> : null}
                   </View>
                 </View>
               ))}
@@ -489,6 +493,7 @@ const styles = StyleSheet.create({
   serviceName: { flex: 1, fontSize: 13.5, fontFamily: fonts.medium, color: colors.text },
   workCard: { width: 158, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg + 1, overflow: 'hidden' },
   workThumb: { height: 90, alignItems: 'center', justifyContent: 'center' },
+  workImage: { width: '100%', height: 90, backgroundColor: colors.soft },
   workTitle: { fontSize: 12.5, fontFamily: fonts.bold, color: colors.text },
   workNote: { fontSize: 11, color: colors.muted, marginTop: 3, fontFamily: fonts.regular },
   noData: { fontSize: 12.5, color: colors.faint, fontFamily: fonts.regular },

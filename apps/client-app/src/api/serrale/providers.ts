@@ -1,10 +1,10 @@
-import { AREA_ALL } from '../../data/mock';
+import { resolveLocationQuery } from '../../data/mock';
 import { DIRECTORY } from '../../lib/env';
 import { http, HttpError, NetworkError, QueryValue } from '../../lib/http';
 import type { PastWork, Provider, ProviderQuery, Review } from '../../types';
 import { Page, PAGE_SIZE } from '../shared';
 import { toProviderPage } from './adapters';
-import type { ApiListPayload, ApiProvider } from './types';
+import type { ApiListPayload, ApiPastWorkImage, ApiProvider } from './types';
 
 interface ApiProviderDetailPayload {
   provider?: ApiProvider | null;
@@ -32,7 +32,17 @@ function listParams(query: ProviderQuery, page: number, limit = PAGE_SIZE): Reco
   };
   if (query.categoryId) params.category = query.categoryId;
   const area = query.filters?.areas?.[0] ?? query.area;
-  if (area && area !== AREA_ALL) params.area = area;
+  const location = resolveLocationQuery({
+    area,
+    locationScope: query.locationScope,
+    regionSlug: query.regionSlug,
+    cityName: query.cityName,
+  });
+  // Default Addis scope so Outside providers never pollute city browse.
+  params.location_scope = location.location_scope;
+  if (location.area) params.area = location.area;
+  if (location.region_slug) params.region_slug = location.region_slug;
+  if (location.city_name) params.city_name = location.city_name;
   if (query.filters?.engagement) params.engagement = query.filters.engagement;
   return params;
 }
@@ -77,9 +87,19 @@ export async function getNearbyProviders(
   area: string,
   limit = 5,
   engagement?: string,
+  location?: { locationScope?: ProviderQuery['locationScope']; regionSlug?: string; cityName?: string },
 ): Promise<Provider[]> {
   const params: Record<string, QueryValue> = { limit, offset: 0 };
-  if (area && area !== AREA_ALL) params.area = area;
+  const resolved = resolveLocationQuery({
+    area,
+    locationScope: location?.locationScope,
+    regionSlug: location?.regionSlug,
+    cityName: location?.cityName,
+  });
+  params.location_scope = resolved.location_scope;
+  if (resolved.area) params.area = resolved.area;
+  if (resolved.region_slug) params.region_slug = resolved.region_slug;
+  if (resolved.city_name) params.city_name = resolved.city_name;
   if (engagement === 'temporary' || engagement === 'permanent') params.engagement = engagement;
   const payload = await http<ApiProvider[] | ApiListPayload<ApiProvider>>(`${DIRECTORY}/providers`, { query: params });
   return toProviderPage(payload, 0).items.slice(0, limit);
@@ -93,7 +113,12 @@ export async function getNearbyProviders(
  * Optional `engagement` mirrors the list filter (`?engagement=`).
  */
 export async function getVerifiedProviders(limit = 3, engagement?: string): Promise<Provider[]> {
-  const params: Record<string, QueryValue> = { limit, offset: 0 };
+  const params: Record<string, QueryValue> = {
+    limit,
+    offset: 0,
+    // Verified rail is Addis-default browse — never mix Outside providers here.
+    location_scope: 'addis_ababa',
+  };
   if (engagement === 'temporary' || engagement === 'permanent') params.engagement = engagement;
   const payload = await http<ApiProvider[] | ApiListPayload<ApiProvider>>(`${DIRECTORY}/providers`, {
     query: params,
@@ -101,13 +126,68 @@ export async function getVerifiedProviders(limit = 3, engagement?: string): Prom
   return toProviderPage(payload, 0).items.slice(0, limit);
 }
 
+function mapPastWorkRows(providerId: string, rows: ApiPastWorkImage[] | null | undefined): PastWork[] {
+  if (!Array.isArray(rows) || rows.length === 0) return [];
+  const mapped: PastWork[] = [];
+  rows.forEach((row, index) => {
+    const url = (row.url || row.image_url || '').trim();
+    if (!url) return;
+    mapped.push({
+      id: row.id || `${providerId}-${index}`,
+      providerId,
+      title: (row.caption && String(row.caption).trim()) || 'Past work',
+      category: '',
+      area: '',
+      icon: 'ph-image-square',
+      bg: '#086246',
+      note: (row.caption && String(row.caption).trim()) || '',
+      imageUrl: url,
+    });
+  });
+  return mapped.sort((a, b) => {
+    const ai = rows.findIndex((r) => r.id === a.id);
+    const bi = rows.findIndex((r) => r.id === b.id);
+    return ai - bi;
+  });
+}
+
 /**
- * The live backend exposes no per-provider portfolio (M-3). Rather than issue a
- * redundant provider-detail fetch that can never contain past work, resolve to
- * an empty list. The detail screen renders a neutral "No past work" state.
+ * Past work for the public detail screen. Prefers approved images embedded on
+ * the provider detail payload; falls back to an empty list when the backend
+ * gallery flag is off (404/empty). Guests never receive pending/rejected rows.
  */
-export function getProviderPastWork(_providerId: string): Promise<PastWork[]> {
-  return Promise.resolve([]);
+export async function getProviderPastWork(providerId: string): Promise<PastWork[]> {
+  try {
+    const payload = await http<ApiProvider | { provider?: ApiProvider | null } | null>(
+      `${DIRECTORY}/providers/${encodeURIComponent(providerId)}`,
+    );
+    const row =
+      payload && typeof payload === 'object' && 'id' in payload && typeof (payload as ApiProvider).id === 'string'
+        ? (payload as ApiProvider)
+        : (payload as { provider?: ApiProvider | null } | null)?.provider || null;
+    if (!row) return [];
+    const adapted = toProviderPage([row], 0).items[0];
+    if (adapted?.pastWorkImages?.length) {
+      return adapted.pastWorkImages.map((image) => ({
+        id: image.id,
+        providerId,
+        title: (image.caption && String(image.caption).trim()) || 'Past work',
+        category: '',
+        area: adapted.area || '',
+        icon: 'ph-image-square',
+        bg: '#086246',
+        note: (image.caption && String(image.caption).trim()) || '',
+        imageUrl: image.url,
+      }));
+    }
+    return mapPastWorkRows(providerId, row.past_work || row.work_images);
+  } catch (err) {
+    if (err instanceof HttpError && (err.status === 404 || err.status === 501 || err.status >= 500)) {
+      return [];
+    }
+    if (err instanceof NetworkError) return [];
+    throw err;
+  }
 }
 
 /** No global recent-work endpoint in the contract; live mode returns none. */

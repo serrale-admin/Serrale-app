@@ -30,7 +30,7 @@ import {
 import LocationSheet from '../../src/components/LocationSheet';
 import OtpInput from '../../src/components/OtpInput';
 import ScreenHeader from '../../src/components/ScreenHeader';
-import { CATS, JOIN_AREAS } from '../../src/data/mock';
+import { CATS, JOIN_AREAS, OUTSIDE_ADDIS, regionBySlug } from '../../src/data/mock';
 import { areaLabel, categoryLabel } from '../../src/lib/directory-display';
 import { presentError } from '../../src/lib/error-presentation';
 import { Icon } from '../../src/lib/icons';
@@ -83,6 +83,9 @@ export default function ProviderJoinScreen() {
     area: '',
     experience: '',
     description: '',
+    locationScope: 'addis_ababa' as 'addis_ababa' | 'outside_addis',
+    regionSlug: null as string | null,
+    cityName: null as string | null,
   });
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<JoinField, string>>>({});
   const [providerType, setProviderType] = useState<'individual' | 'business'>('individual');
@@ -114,17 +117,21 @@ export default function ProviderJoinScreen() {
   const providerRegisterMutation = useMutation({
     mutationFn: (verifyToken: string) => {
       const whatsapp = form.whatsapp.trim() ? normalizeEthiopianPhone(form.whatsapp) : null;
+      const outside = form.locationScope === 'outside_addis';
       return api.registerProvider({
         verifyToken,
         phone: phoneRef.current,
         fullName: form.fullName,
         categorySlug: form.categorySlug,
-        area: form.area || undefined,
+        area: outside ? form.cityName?.trim() || form.area || undefined : form.area || undefined,
         whatsappNumber: whatsapp || undefined,
         experience: form.experience || undefined,
         description: form.description || undefined,
         providerType,
         engagementTypes,
+        locationScope: form.locationScope,
+        regionSlug: outside ? form.regionSlug : null,
+        cityName: outside ? form.cityName : null,
       });
     },
   });
@@ -134,7 +141,15 @@ export default function ProviderJoinScreen() {
 
   const category = CATS.find((c) => c.id === form.categorySlug);
   const categoryLabelText = category ? categoryLabel(category, am) : '';
-  const areaLabelText = form.area ? areaLabel(form.area, am) : '';
+  const region = regionBySlug(form.regionSlug);
+  const areaLabelText =
+    form.locationScope === 'outside_addis'
+      ? [areaLabel(OUTSIDE_ADDIS, am), region ? (am ? region.am : region.name) : null, form.cityName]
+          .filter(Boolean)
+          .join(' · ')
+      : form.area
+        ? areaLabel(form.area, am)
+        : '';
   const canVerify = otpComplete(otp);
 
   useEffect(() => {
@@ -661,10 +676,21 @@ export default function ProviderJoinScreen() {
       <LocationSheet
         visible={showArea}
         onClose={() => setShowArea(false)}
-        value={form.area}
+        value={form.locationScope === 'outside_addis' ? form.area || OUTSIDE_ADDIS : form.area}
         areas={JOIN_AREAS}
         title={t.selectArea}
-        onSelect={(area) => setForm((s) => ({ ...s, area }))}
+        regionSlug={form.regionSlug}
+        cityName={form.cityName}
+        onSelect={() => {}}
+        onSelectLocation={(selection) =>
+          setForm((s) => ({
+            ...s,
+            area: selection.area,
+            locationScope: selection.locationScope,
+            regionSlug: selection.regionSlug ?? null,
+            cityName: selection.cityName ?? null,
+          }))
+        }
       />
     </SafeAreaView>
   );

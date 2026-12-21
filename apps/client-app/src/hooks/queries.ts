@@ -2,10 +2,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import * as api from '../api';
 import type { VerifyArgs } from '../api';
-import { AREA_ALL } from '../data/mock';
+import { AREA_ALL, OUTSIDE_ADDIS, isEthiopiaRegionName } from '../data/mock';
 import { generateRequestId } from '../lib/request-policy';
 import { useAppStore } from '../store/appStore';
-import type { Provider, ProviderQuery, ServiceRequest } from '../types';
+import type { LocationScope, Provider, ProviderQuery, ServiceRequest } from '../types';
 
 /** How the home nearby rail sourced its rows (drives honest EN/AM titles). */
 export type NearbyRailMode = 'gps' | 'area' | 'city';
@@ -23,8 +23,8 @@ export const keys = {
   category: (id: string) => ['category', id] as const,
   providers: (q: ProviderQuery) => ['providers', q] as const,
   provider: (id: string) => ['provider', id] as const,
-  nearby: (area: string, engagement = '', gpsKey = '') =>
-    ['providers', 'nearby', area, engagement, gpsKey] as const,
+  nearby: (area: string, engagement = '', gpsKey = '', scope = 'addis_ababa') =>
+    ['providers', 'nearby', area, engagement, gpsKey, scope] as const,
   verified: (engagement = '') => ['providers', 'verified', engagement] as const,
   recentWork: ['pastwork', 'recent'] as const,
   providerWork: (id: string) => ['pastwork', id] as const,
@@ -58,22 +58,38 @@ export const useNearbyProviders = (
   area: string,
   engagement = '',
   coords?: { lat: number; lng: number } | null,
-) =>
-  useQuery({
+  location?: { locationScope?: LocationScope; regionSlug?: string | null; cityName?: string | null },
+) => {
+  const outside =
+    location?.locationScope === 'outside_addis' ||
+    area === OUTSIDE_ADDIS ||
+    isEthiopiaRegionName(area);
+  const scope: LocationScope = outside ? 'outside_addis' : 'addis_ababa';
+  const locArgs = {
+    locationScope: scope,
+    regionSlug: location?.regionSlug || undefined,
+    cityName: location?.cityName || undefined,
+  };
+
+  return useQuery({
     queryKey: keys.nearby(
       area,
       engagement,
       coords ? `${coords.lat.toFixed(3)},${coords.lng.toFixed(3)}` : '',
+      `${scope}:${location?.regionSlug || ''}`,
     ),
     queryFn: async (): Promise<NearbyRailResult> => {
-      const areaMode: NearbyRailMode = area === AREA_ALL ? 'city' : 'area';
+      const areaMode: NearbyRailMode = !outside && area === AREA_ALL ? 'city' : 'area';
       if (!coords) {
-        const items = await api.getNearbyProviders(area, 5, engagement || undefined);
-        if (items.length > 0 || area === AREA_ALL) {
+        const items = await api.getNearbyProviders(area, 5, engagement || undefined, locArgs);
+        if (items.length > 0 || area === AREA_ALL || outside) {
           return { items, mode: areaMode, nearby: false };
         }
-        // Selected area 0 → city-wide second stage.
-        const cityItems = await api.getNearbyProviders(AREA_ALL, 5, engagement || undefined);
+        // Addis-only: selected neighbourhood 0 → city-wide second stage.
+        // Outside browse must never fall back into Addis providers.
+        const cityItems = await api.getNearbyProviders(AREA_ALL, 5, engagement || undefined, {
+          locationScope: 'addis_ababa',
+        });
         return {
           items: cityItems,
           mode: cityItems.length ? 'city' : areaMode,
@@ -98,7 +114,7 @@ export const useNearbyProviders = (
       }
 
       // Old backends / empty geo: client-side area refetch so the rail stays usable.
-      const areaItems = await api.getNearbyProviders(area, 5, engagement || undefined);
+      const areaItems = await api.getNearbyProviders(area, 5, engagement || undefined, locArgs);
       if (areaItems.length > 0) {
         return {
           items: areaItems,
@@ -108,9 +124,11 @@ export const useNearbyProviders = (
         };
       }
 
-      // Selected area 0 → second-stage city-wide fallback (never empty while city providers exist).
-      if (area !== AREA_ALL) {
-        const cityItems = await api.getNearbyProviders(AREA_ALL, 5, engagement || undefined);
+      // Addis-only city-wide fallback — never mix Outside into Addis default.
+      if (!outside && area !== AREA_ALL) {
+        const cityItems = await api.getNearbyProviders(AREA_ALL, 5, engagement || undefined, {
+          locationScope: 'addis_ababa',
+        });
         if (cityItems.length > 0) {
           return {
             items: cityItems,
@@ -129,6 +147,7 @@ export const useNearbyProviders = (
       };
     },
   });
+};
 
 export const useVerifiedProviders = (engagement = '') =>
   useQuery({

@@ -45,8 +45,9 @@ describe('appStore migratePersistedState (legacy auth strip, v0 -> v1)', () => {
     expect(migrated.lang).toBe('am');
     // Saved is stripped on v0→v3 migration path (version < 3).
     expect(migrated.saved).toBeUndefined();
-    // Nothing sensitive leaks through.
-    expect(Object.keys(migrated).sort()).toEqual(['area', 'lang']);
+    // Nothing sensitive leaks through. v4 migration also seeds location_scope fields.
+    expect(Object.keys(migrated).sort()).toEqual(['area', 'cityName', 'lang', 'locationScope', 'regionSlug']);
+    expect(migrated.locationScope).toBe('addis_ababa');
   });
 
   it('is a no-op safe on null/undefined persisted state', () => {

@@ -454,6 +454,32 @@ export interface Labels {
     saved: string;
     phoneLocked: string;
   };
+  gallery: {
+    title: string;
+    photosSection: string;
+    addCoverPhoto: string;
+    changeCover: string;
+    removeCover: string;
+    manageGallery: string;
+    addPastWork: string;
+    workOnlyHint: string;
+    captionPlaceholder: string;
+    statusApproved: string;
+    statusPending: string;
+    statusRejected: string;
+    statusRemoved: string;
+    maxReached: string;
+    uploadFailed: string;
+    permissionDenied: string;
+    unsupportedType: string;
+    imageTooLarge: string;
+    reviewLocked: string;
+    sessionExpired: string;
+    empty: string;
+    deleteConfirm: string;
+    reorderHint: string;
+    retry: string;
+  };
   providerJoin: {
     eyebrow: string;
     title: string;
@@ -1203,6 +1229,40 @@ export function labelsFor(lang: Lang): Labels {
       saved: am ? 'መገለጫ ተቀምጧል' : 'Profile saved',
       phoneLocked: am ? 'ስልክ በ OTP ተረጋግጧል — ለመቀየር ድጋፍን ያግኙ።' : 'Phone verified by OTP — contact support to change.',
     },
+    gallery: {
+      title: am ? 'ያለፉ ስራዎች' : 'Past work gallery',
+      photosSection: am ? 'ፎቶ እና ያለፉ ስራዎች' : 'Photo & past work',
+      addCoverPhoto: am ? 'የሽፋን ፎቶ ጨምር' : 'Add cover photo',
+      changeCover: am ? 'ሽፋን ቀይር' : 'Change cover photo',
+      removeCover: am ? 'ሽፋን አስወግድ' : 'Remove cover photo',
+      manageGallery: am ? 'ያለፉ ስራዎችን አስተዳድር' : 'Manage past work',
+      addPastWork: am ? 'ያለፈ ስራ ጨምር (አማራጭ)' : 'Add past work (optional)',
+      workOnlyHint: am
+        ? 'የስራ ፎቶዎች ብቻ — የፊት ፎቶ አይጠበቅም።'
+        : 'Work-only photos — a face photo is never required.',
+      captionPlaceholder: am ? 'አጭር መግለጫ (ከ160 ቁምፊ በታች)' : 'Short caption (max 160 characters)',
+      statusApproved: am ? 'ጸድቋል' : 'Approved',
+      statusPending: am ? 'በመጠባበቅ ላይ' : 'Pending',
+      statusRejected: am ? 'ውድቅ' : 'Rejected',
+      statusRemoved: am ? 'ተወግዷል' : 'Removed',
+      maxReached: am ? 'ከፍተኛው 12 ምስሎች ደርሰዋል።' : 'You reached the 12-image limit.',
+      uploadFailed: am ? 'መጫን አልተሳካም። እንደገና ይሞክሩ።' : 'Upload failed. Please retry.',
+      permissionDenied: am
+        ? 'የፎቶ መዳረሻ ተከልክሏል። ከቅንብሮች ይፍቀዱ።'
+        : 'Photo permission denied. Enable it in Settings.',
+      unsupportedType: am ? 'JPEG፣ PNG ወይም WebP ብቻ።' : 'Only JPEG, PNG, or WebP images.',
+      imageTooLarge: am ? 'ምስሉ ከ5 ሜባ በላይ ነው።' : 'Image must be 5 MB or smaller.',
+      reviewLocked: am
+        ? 'የPlay ግምገማ ክፍለ ጊዜ መገለጫ፣ ፎቶ ወይም ማዕከለ ስዕላት ማስተካከል አይችልም።'
+        : 'Play review sessions cannot edit profile, photos, or gallery.',
+      sessionExpired: am
+        ? 'ክፍለ ጊዜዎ አልቋል። እንደገና ያረጋግጡ — መጫኑ ይቀጥላል።'
+        : 'Session expired. Verify again — your upload will resume.',
+      empty: am ? 'እስካሁን ያለፈ ስራ አልተጨመረም።' : 'No past work added yet.',
+      deleteConfirm: am ? 'ይህን ምስል ማስወገድ ይፈልጋሉ?' : 'Remove this image?',
+      reorderHint: am ? 'ቅደም ተከተል ለመቀየር ወደ ላይ/ታች ይጫኑ።' : 'Use up/down to change order.',
+      retry: am ? 'እንደገና ሞክር' : 'Retry',
+    },
     providerJoin: {
       eyebrow: am ? 'ተመዝገብ' : 'Get listed',
       title: am ? 'በሰራሌ እንደ ባለሙያ ይቀላቀሉ' : 'Join SERRALE as a provider',
@@ -1230,8 +1290,10 @@ export function labelsFor(lang: Lang): Labels {
       selectArea: am ? 'አካባቢ ይምረጡ' : 'Select an area',
       experience: am ? 'ልምድ' : 'Experience',
       experienceExample: am ? 'ለምሳሌ፡ 5 ዓመት' : 'Example: 5 years',
-      photoTitle: am ? 'የስራ ፎቶ መጫን (አማራጭ፣ በቅርብ ይመጣል)' : 'Work photo upload (optional, coming soon)',
-      photoDesc: am ? 'ፎቶዎች በኋላ በስርዓቱ በኩል ይገናኛሉ።' : 'Photos will be connected later through a backend endpoint.',
+      photoTitle: am ? 'የሽፋን ፎቶ (አማራጭ)' : 'Cover photo (optional)',
+      photoDesc: am
+        ? 'የስራ ፎቶ ብቻ — የፊት ፎቶ አይጠበቅም። ከመለያዎም ያለፉ ስራዎችን ማከል ይችላሉ።'
+        : 'Work-only photo — a face photo is never required. You can also add past work from your account.',
       description: am ? 'አጭር መግለጫ' : 'Short description',
       descriptionPlaceholder: am ? 'ስለ አገልግሎትዎ በአጭሩ ይንገሩን።' : 'Tell customers briefly about your service.',
       selectedCategory: am ? 'የተመረጠ፡ {category}' : 'Selected: {category}',

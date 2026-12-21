@@ -12,6 +12,16 @@ export interface Category {
   subs: string[];
 }
 
+export type LocationScope = 'addis_ababa' | 'outside_addis';
+
+/** Public approved past-work tile (guests never see pending/rejected/removed). */
+export interface PastWorkImage {
+  id: string;
+  url: string;
+  caption?: string | null;
+  sortOrder?: number;
+}
+
 export interface Provider {
   id: string;
   name: string;
@@ -37,6 +47,11 @@ export interface Provider {
   engagementTypes?: ('temporary' | 'permanent')[];
   /** Rounded km from visitor when GPS nearby matched; never raw coordinates. */
   distanceKm?: number;
+  locationScope?: LocationScope;
+  regionSlug?: string;
+  cityName?: string;
+  /** Approved past-work images from the public detail payload (guest-safe). */
+  pastWorkImages?: PastWorkImage[];
 }
 
 export interface Review {
@@ -55,6 +70,9 @@ export interface PastWork {
   icon: string;
   bg: string;
   note: string;
+  /** Live gallery image URL when present; mock mode may omit. */
+  imageUrl?: string;
+  id?: string;
 }
 
 export interface Filters {
@@ -94,4 +112,7 @@ export interface ProviderQuery {
   area?: string;
   filters?: Filters;
   sort?: SortKey;
+  locationScope?: LocationScope;
+  regionSlug?: string;
+  cityName?: string;
 }

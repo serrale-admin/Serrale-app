@@ -119,6 +119,9 @@ export default function RootLayout() {
                 <Stack.Screen name="customer/[id]" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="provider/[id]" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="provider/join" options={{ animation: 'slide_from_right' }} />
+                <Stack.Screen name="provider/inbox" options={{ animation: 'slide_from_right' }} />
+                <Stack.Screen name="provider/approval-preferences" options={{ animation: 'slide_from_right' }} />
+                <Stack.Screen name="customer/contact-history" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="categories/[id]" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="providers" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="auth/login" options={{ animation: 'slide_from_bottom' }} />

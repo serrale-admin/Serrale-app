@@ -7,3 +7,5 @@ export * from './auth';
 export * from './trust';
 export * from './saved-providers';
 export * from './contact';
+export * from './approval-preferences';
+export * from './telegram-link';

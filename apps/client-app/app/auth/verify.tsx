@@ -138,6 +138,17 @@ export default function VerifyScreen() {
             savedAt: new Date().toISOString(),
           });
           showToast(labels.clientProfile.providerLoginSuccess, 'ph-hand-waving');
+          // Resume deep-linked contact-request inbox after re-OTP when session expired.
+          try {
+            const { consumePendingNav } = require('../../src/lib/pending-nav') as typeof import('../../src/lib/pending-nav');
+            const pending = await consumePendingNav();
+            if (pending?.route) {
+              router.replace(safeNextRoute(pending.route, safeNextRoute(params.next)) as never);
+              return;
+            }
+          } catch {
+            // Fall through to the original next param.
+          }
           router.replace(safeNextRoute(params.next) as never);
         },
         onError: (e) => {

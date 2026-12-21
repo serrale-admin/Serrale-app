@@ -2,7 +2,16 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { OtpPurpose } from '../api/shared';
-import { AREA_ALL, AREAS } from '../data/mock';
+import {
+  ALL_LOCATION_NAMES,
+  AREA_ALL,
+  AREAS,
+  OUTSIDE_ADDIS,
+  isAddisLocationName,
+  isEthiopiaRegionName,
+  regionByName,
+  type LocationScope,
+} from '../data/mock';
 import type { Filters, Lang } from '../types';
 
 /** Minimal placeholder for the authenticated user shape. The concrete type
@@ -87,8 +96,18 @@ interface AppState {
 
   // preferences
   area: string;
+  /** Default Addis Ababa so Outside providers never pollute city browse. */
+  locationScope: LocationScope;
+  regionSlug: string | null;
+  cityName: string | null;
   lang: Lang;
   setArea(area: string): void;
+  setLocation(selection: {
+    area: string;
+    locationScope: LocationScope;
+    regionSlug?: string | null;
+    cityName?: string | null;
+  }): void;
   setLang(lang: Lang): void;
 
   // saved providers (synced from the customer account on login)
@@ -142,6 +161,9 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
  *
  * v2 → v3: bookmarks moved to the customer account on the server. Drop any
  * device-local saved map so signed-out installs never show stale bookmarks.
+ *
+ * v3 → v4: Outside Addis regions + location_scope. Unknown area labels reset to
+ * the city-wide Addis default; known regions become outside_addis scope.
  */
 export function migratePersistedState(persistedState: any, version: number): any {
   if (persistedState) {
@@ -149,11 +171,36 @@ export function migratePersistedState(persistedState: any, version: number): any
     delete persistedState.loggedIn;
     delete persistedState.user;
     delete persistedState.userToken;
-    if (typeof persistedState.area === 'string' && !AREAS.includes(persistedState.area)) {
-      persistedState.area = AREA_ALL;
+    if (typeof persistedState.area === 'string') {
+      const known =
+        ALL_LOCATION_NAMES.includes(persistedState.area) ||
+        AREAS.includes(persistedState.area) ||
+        persistedState.area === OUTSIDE_ADDIS;
+      if (!known) {
+        persistedState.area = AREA_ALL;
+        persistedState.locationScope = 'addis_ababa';
+        persistedState.regionSlug = null;
+        persistedState.cityName = null;
+      } else if (isEthiopiaRegionName(persistedState.area) || persistedState.area === OUTSIDE_ADDIS) {
+        persistedState.locationScope = 'outside_addis';
+        if (isEthiopiaRegionName(persistedState.area)) {
+          persistedState.regionSlug = regionByName(persistedState.area)?.slug ?? null;
+        }
+      } else if (isAddisLocationName(persistedState.area)) {
+        persistedState.locationScope = 'addis_ababa';
+        persistedState.regionSlug = null;
+        persistedState.cityName = null;
+      }
     }
     if (version < 3) {
       delete persistedState.saved;
+    }
+    if (version < 4) {
+      if (!persistedState.locationScope) {
+        persistedState.locationScope = 'addis_ababa';
+      }
+      if (persistedState.regionSlug === undefined) persistedState.regionSlug = null;
+      if (persistedState.cityName === undefined) persistedState.cityName = null;
     }
   }
   return persistedState;
@@ -231,8 +278,32 @@ export const useAppStore = create<AppState>()(
       setHasCustomerSession: (hasCustomerSession) => set({ hasCustomerSession }),
 
       area: AREA_ALL,
+      locationScope: 'addis_ababa',
+      regionSlug: null,
+      cityName: null,
       lang: 'en',
-      setArea: (area) => set({ area }),
+      setArea: (area) => {
+        if (isEthiopiaRegionName(area)) {
+          set({
+            area,
+            locationScope: 'outside_addis',
+            regionSlug: regionByName(area)?.slug ?? null,
+          });
+          return;
+        }
+        if (area === OUTSIDE_ADDIS) {
+          set({ area, locationScope: 'outside_addis' });
+          return;
+        }
+        set({ area, locationScope: 'addis_ababa', regionSlug: null, cityName: null });
+      },
+      setLocation: (selection) =>
+        set({
+          area: selection.area,
+          locationScope: selection.locationScope,
+          regionSlug: selection.regionSlug ?? null,
+          cityName: selection.cityName ?? null,
+        }),
       setLang: (lang) => set({ lang }),
 
       saved: {},
@@ -306,9 +377,12 @@ export const useAppStore = create<AppState>()(
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         area: state.area,
+        locationScope: state.locationScope,
+        regionSlug: state.regionSlug,
+        cityName: state.cityName,
         lang: state.lang,
       }),
-      version: 3,
+      version: 4,
       migrate: migratePersistedState,
     },
   ),

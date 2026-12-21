@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { AREA_ALL, AREAS } from '../data/mock';
+import { AREA_ALL, AREAS, BROWSE_AREAS, OUTSIDE_ADDIS, regionByName } from '../data/mock';
+import { areaLabel } from '../lib/directory-display';
 import { useProviders } from '../hooks/queries';
 import { fill, useLabels } from '../lib/labels';
 import { colors, fonts, radius } from '../lib/theme';
@@ -8,6 +10,7 @@ import type { ProviderQuery } from '../types';
 import BottomSheet from './BottomSheet';
 import Button from './Button';
 import Chip from './Chip';
+import LocationSheet from './LocationSheet';
 
 interface Props {
   visible: boolean;
@@ -17,8 +20,8 @@ interface Props {
   baseQuery?: ProviderQuery;
 }
 
-/** Selectable areas: the canonical list minus the city-wide sentinel. */
-const AREA_OPTIONS = AREAS.filter((a) => a !== AREA_ALL);
+/** Selectable Addis areas (city-wide sentinel excluded) + Outside entry. */
+const AREA_OPTIONS = [...AREAS.filter((a) => a !== AREA_ALL), OUTSIDE_ADDIS];
 
 const ENGAGEMENT_OPTIONS = ['temporary', 'permanent'] as const;
 
@@ -33,17 +36,34 @@ const ENGAGEMENT_OPTIONS = ['temporary', 'permanent'] as const;
 export default function FilterSheet({ visible, onClose, onApply, baseQuery }: Props) {
   const { height } = useWindowDimensions();
   const labels = useLabels();
+  const am = useAppStore((s) => s.lang) === 'am';
   const filters = useAppStore((s) => s.filters);
+  const locationScope = useAppStore((s) => s.locationScope);
+  const regionSlug = useAppStore((s) => s.regionSlug);
+  const cityName = useAppStore((s) => s.cityName);
+  const setLocation = useAppStore((s) => s.setLocation);
   const selectAreaFilter = useAppStore((s) => s.selectAreaFilter);
   const selectEngagementFilter = useAppStore((s) => s.selectEngagementFilter);
   const resetFilters = useAppStore((s) => s.resetFilters);
-  const liveCount = useProviders({ ...(baseQuery || {}), filters });
+  const [showOutside, setShowOutside] = useState(false);
+  const liveCount = useProviders({
+    ...(baseQuery || {}),
+    filters,
+    locationScope,
+    regionSlug: regionSlug || undefined,
+    cityName: cityName || undefined,
+  });
   const engagementLabel: Record<(typeof ENGAGEMENT_OPTIONS)[number], string> = {
     temporary: labels.filter.engagementTemporary,
     permanent: labels.filter.engagementPermanent,
   };
 
   const count = liveCount.data?.total ?? liveCount.data?.items.length ?? 0;
+  const activeArea = filters.areas[0];
+  const outsideActive =
+    locationScope === 'outside_addis' ||
+    activeArea === OUTSIDE_ADDIS ||
+    !!regionByName(activeArea || '');
 
   return (
     <BottomSheet visible={visible} onClose={onClose} showHandle={false} contentStyle={{ maxHeight: height * 0.86, backgroundColor: colors.bg }}>
@@ -67,10 +87,22 @@ export default function FilterSheet({ visible, onClose, onApply, baseQuery }: Pr
             {AREA_OPTIONS.map((o) => (
               <Chip
                 key={o}
-                label={o}
-                active={filters.areas[0] === o}
+                label={areaLabel(o, am)}
+                active={o === OUTSIDE_ADDIS ? outsideActive : activeArea === o && !outsideActive}
                 height={36}
-                onPress={() => selectAreaFilter(o)}
+                onPress={() => {
+                  if (o === OUTSIDE_ADDIS) {
+                    setShowOutside(true);
+                    return;
+                  }
+                  setLocation({
+                    area: o,
+                    locationScope: 'addis_ababa',
+                    regionSlug: null,
+                    cityName: null,
+                  });
+                  selectAreaFilter(o);
+                }}
               />
             ))}
           </View>
@@ -102,6 +134,20 @@ export default function FilterSheet({ visible, onClose, onApply, baseQuery }: Pr
         <Button label={labels.common.clear} variant="secondary" onPress={resetFilters} style={styles.clear} />
         <Button label={liveCount.isLoading ? labels.common.loading : fill(labels.filter.showCount, { count })} onPress={onApply} style={styles.apply} />
       </View>
+      <LocationSheet
+        visible={showOutside}
+        onClose={() => setShowOutside(false)}
+        value={outsideActive ? activeArea || OUTSIDE_ADDIS : OUTSIDE_ADDIS}
+        areas={BROWSE_AREAS}
+        regionSlug={regionSlug}
+        cityName={cityName}
+        onSelect={() => {}}
+        onSelectLocation={(selection) => {
+          setLocation(selection);
+          selectAreaFilter(selection.area);
+          setShowOutside(false);
+        }}
+      />
     </BottomSheet>
   );
 }

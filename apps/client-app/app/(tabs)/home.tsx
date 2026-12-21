@@ -30,8 +30,11 @@ export default function HomeScreen() {
   const router = useRouter();
   const labels = useLabels();
   const area = useAppStore((state) => state.area);
+  const locationScope = useAppStore((state) => state.locationScope);
+  const regionSlug = useAppStore((state) => state.regionSlug);
+  const cityName = useAppStore((state) => state.cityName);
   const lang = useAppStore((state) => state.lang);
-  const setArea = useAppStore((state) => state.setArea);
+  const setLocation = useAppStore((state) => state.setLocation);
   const engagement = useAppStore((state) => state.filters.engagement);
   const selectEngagementFilter = useAppStore((state) => state.selectEngagementFilter);
   const am = lang === 'am';
@@ -50,7 +53,7 @@ export default function HomeScreen() {
   const canLoadNotifications =
     sessionReady && (loggedIn || activeSession === 'provider' || !!providerProfile);
 
-  const nearby = useNearbyProviders(area, engagement, gps);
+  const nearby = useNearbyProviders(area, engagement, gps, { locationScope, regionSlug, cityName });
   const verified = useVerifiedProviders(engagement);
   const recent = useRecentWork();
   const categories = useCategories();
@@ -64,7 +67,7 @@ export default function HomeScreen() {
   const gpsKey = gps ? `${gps.lat.toFixed(3)},${gps.lng.toFixed(3)}` : '';
   const { refreshing, onRefresh } = usePullToRefresh(
     keys.categories,
-    keys.nearby(area, engagement, gpsKey),
+    keys.nearby(area, engagement, gpsKey, `${locationScope}:${regionSlug || ''}`),
     keys.verified(engagement),
     keys.recentWork,
     ['directory-notifications-unread', activeSession],
@@ -426,7 +429,15 @@ export default function HomeScreen() {
           router.push('/providers');
         }}
       />
-      <LocationSheet visible={showLocation} onClose={() => setShowLocation(false)} value={area} onSelect={setArea} />
+      <LocationSheet
+        visible={showLocation}
+        onClose={() => setShowLocation(false)}
+        value={area}
+        regionSlug={regionSlug}
+        cityName={cityName}
+        onSelect={() => {}}
+        onSelectLocation={setLocation}
+      />
     </SafeAreaView>
   );
 }

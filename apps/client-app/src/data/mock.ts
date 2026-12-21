@@ -13,6 +13,11 @@ import type { Category, PastWork, Provider, Review } from '../types';
  */
 export const AREA_ALL = 'Addis Ababa';
 
+/** Bottom-of-list sentinel that opens the regional (Outside Addis) picker. */
+export const OUTSIDE_ADDIS = 'Outside Addis Ababa';
+
+export type LocationScope = 'addis_ababa' | 'outside_addis';
+
 /** Canonical locations — display names match web `serviceLocations` / `locationNames`. */
 export interface ServiceLocation {
   slug: string;
@@ -32,17 +37,109 @@ export const SERVICE_LOCATIONS: ServiceLocation[] = [
   { slug: 'ayat', name: 'Ayat', am: 'አያት' },
 ];
 
+/**
+ * Regional states + Dire Dawa for Outside Addis Ababa. Order matches the owner
+ * brief (21 Dec 2026). Display name is English; `am` is the Amharic label.
+ */
+export const ETHIOPIA_REGIONS: ServiceLocation[] = [
+  { slug: 'afar', name: 'Afar', am: 'አፋር' },
+  { slug: 'amhara', name: 'Amhara', am: 'አማራ' },
+  { slug: 'benishangul-gumuz', name: 'Benishangul-Gumuz', am: 'ቤኒሻንጉል ጉምዝ' },
+  { slug: 'central-ethiopia', name: 'Central Ethiopia', am: 'ማዕከላዊ ኢትዮጵያ' },
+  { slug: 'dire-dawa', name: 'Dire Dawa', am: 'ድሬዳዋ' },
+  { slug: 'gambela', name: 'Gambela', am: 'ጋምቤላ' },
+  { slug: 'harari', name: 'Harari', am: 'ሐረሪ' },
+  { slug: 'oromia', name: 'Oromia', am: 'ኦሮሚያ' },
+  { slug: 'sidama', name: 'Sidama', am: 'ሲዳማ' },
+  { slug: 'somali', name: 'Somali', am: 'ሶማሊ' },
+  { slug: 'south-ethiopia', name: 'South Ethiopia', am: 'ደቡብ ኢትዮጵያ' },
+  { slug: 'south-west-ethiopia-peoples', name: 'South West Ethiopia Peoples', am: 'ደቡብ ምዕራብ ኢትዮጵያ ሕዝቦች' },
+  { slug: 'tigray', name: 'Tigray', am: 'ትግራይ' },
+];
+
+/** Addis Ababa locations first; Outside Addis sentinel is appended by pickers. */
 export const AREAS: string[] = SERVICE_LOCATIONS.map((location) => location.name);
 
-/** Provider join area picker — excludes city-wide, same as web `/join`. */
-export const JOIN_AREAS: string[] = SERVICE_LOCATIONS.filter((location) => location.slug !== 'addis-ababa').map(
-  (location) => location.name,
-);
+/** All browsable area labels including Outside Addis and regional names. */
+export const ALL_LOCATION_NAMES: string[] = [
+  ...AREAS,
+  OUTSIDE_ADDIS,
+  ...ETHIOPIA_REGIONS.map((region) => region.name),
+];
+
+/** Provider join/profile area picker — excludes city-wide; Outside Addis last. */
+export const JOIN_AREAS: string[] = [
+  ...SERVICE_LOCATIONS.filter((location) => location.slug !== 'addis-ababa').map((location) => location.name),
+  OUTSIDE_ADDIS,
+];
+
+/** Customer/global location picker — Addis list + Outside Addis at the bottom. */
+export const BROWSE_AREAS: string[] = [...AREAS, OUTSIDE_ADDIS];
+
+export function isAddisLocationName(name: string): boolean {
+  return SERVICE_LOCATIONS.some((location) => location.name === name);
+}
+
+export function isEthiopiaRegionName(name: string): boolean {
+  return ETHIOPIA_REGIONS.some((region) => region.name === name);
+}
+
+export function regionBySlug(slug: string | null | undefined): ServiceLocation | undefined {
+  if (!slug) return undefined;
+  return ETHIOPIA_REGIONS.find((region) => region.slug === slug);
+}
+
+export function regionByName(name: string | null | undefined): ServiceLocation | undefined {
+  if (!name) return undefined;
+  return ETHIOPIA_REGIONS.find((region) => region.name === name);
+}
 
 export function locationDisplayName(areaName: string, useAmharic: boolean): string {
+  if (areaName === OUTSIDE_ADDIS) {
+    return useAmharic ? 'ከአዲስ አበባ ውጭ' : OUTSIDE_ADDIS;
+  }
+  const region = regionByName(areaName);
+  if (region) return useAmharic ? region.am : region.name;
   const location = SERVICE_LOCATIONS.find((entry) => entry.name === areaName);
   if (!location) return areaName;
   return useAmharic ? location.am : location.name;
+}
+
+/**
+ * Resolve browse/filter location params. Addis is the default scope so Outside
+ * providers never pollute city-wide / neighbourhood browse or Nearby fallback.
+ */
+export function resolveLocationQuery(input: {
+  area?: string | null;
+  locationScope?: LocationScope | null;
+  regionSlug?: string | null;
+  cityName?: string | null;
+}): {
+  location_scope: LocationScope;
+  area?: string;
+  region_slug?: string;
+  city_name?: string;
+} {
+  const area = (input.area || '').trim();
+  const region =
+    regionBySlug(input.regionSlug) ||
+    regionByName(area) ||
+    (input.locationScope === 'outside_addis' ? regionBySlug(input.regionSlug) : undefined);
+
+  if (input.locationScope === 'outside_addis' || area === OUTSIDE_ADDIS || region) {
+    const slug = region?.slug || input.regionSlug || undefined;
+    const city = (input.cityName || '').trim() || undefined;
+    return {
+      location_scope: 'outside_addis',
+      ...(slug ? { region_slug: slug } : {}),
+      ...(city ? { city_name: city } : {}),
+    };
+  }
+
+  if (area && area !== AREA_ALL) {
+    return { location_scope: 'addis_ababa', area };
+  }
+  return { location_scope: 'addis_ababa' };
 }
 
 export const GROUP_NAMES = [

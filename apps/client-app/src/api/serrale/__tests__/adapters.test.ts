@@ -62,6 +62,45 @@ describe('adaptProvider (honest M-3 mapping)', () => {
     const phoneOnly = adaptProvider({ id: 'y', phone: '+251900000002', whatsapp: null });
     expect(phoneOnly.whatsapp).toBe('+251900000002');
   });
+
+  it('wires hasPastWork and approved past-work gallery from backend payload', () => {
+    const withFlag = adaptProvider({ ...LIVE_ROW, has_past_work: true });
+    expect(withFlag.hasPastWork).toBe(true);
+
+    const withGallery = adaptProvider({
+      ...LIVE_ROW,
+      past_work: [
+        { id: 'w1', url: 'https://example.com/work1.jpg', caption: 'Sink fix', sort_order: 1 },
+        { id: 'w2', image_url: 'https://example.com/work2.jpg', caption: null, sort_order: 0 },
+      ],
+    });
+    expect(withGallery.hasPastWork).toBe(true);
+    expect(withGallery.pastWorkImages).toEqual([
+      { id: 'w2', url: 'https://example.com/work2.jpg', caption: null, sortOrder: 0 },
+      { id: 'w1', url: 'https://example.com/work1.jpg', caption: 'Sink fix', sortOrder: 1 },
+    ]);
+  });
+
+  it('keeps hasPastWork false and gallery empty when backend flag/gallery are off', () => {
+    const p = adaptProvider({ ...LIVE_ROW, has_past_work: false, past_work: [] });
+    expect(p.hasPastWork).toBe(false);
+    expect(p.pastWorkImages).toBeUndefined();
+  });
+
+  it('maps Outside Addis location fields without inventing coordinates', () => {
+    const p = adaptProvider({
+      ...LIVE_ROW,
+      area: null,
+      location_scope: 'outside_addis',
+      region_slug: 'oromia',
+      city_name: 'Adama',
+    });
+    expect(p.locationScope).toBe('outside_addis');
+    expect(p.regionSlug).toBe('oromia');
+    expect(p.cityName).toBe('Adama');
+    expect(p.area).toBe('Adama');
+    expect(p).not.toHaveProperty('latitude');
+  });
 });
 
 describe('adaptCategory (graceful unknown-slug fallback)', () => {

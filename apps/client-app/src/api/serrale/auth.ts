@@ -203,6 +203,9 @@ export interface RegisterProviderPayload {
   description?: string;
   providerType?: 'individual' | 'business';
   engagementTypes?: ('temporary' | 'permanent')[];
+  locationScope?: 'addis_ababa' | 'outside_addis';
+  regionSlug?: string | null;
+  cityName?: string | null;
 }
 
 /** POST /providers/register — registers a Basic provider after provider_join OTP verification. */
@@ -221,6 +224,9 @@ export async function registerProvider(payload: RegisterProviderPayload): Promis
       description: payload.description || undefined,
       providerType: payload.providerType,
       engagementTypes: payload.engagementTypes,
+      location_scope: payload.locationScope || undefined,
+      region_slug: payload.regionSlug ?? undefined,
+      city_name: payload.cityName ?? undefined,
     },
     skipAuthInterceptor: true,
   });

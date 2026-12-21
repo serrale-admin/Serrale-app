@@ -39,6 +39,31 @@ export type ApiCategoryCounts = Record<string, number>;
  * public serializers. Own-account endpoints may still return the verified number.
  * Never assume phone is present — UI must use Request contact.
  */
+export type ApiLocationScope = 'addis_ababa' | 'outside_addis';
+
+export type ApiWorkImageStatus = 'approved' | 'pending' | 'rejected' | 'removed';
+
+/** Owner gallery row from GET /providers/me/work-images (includes non-public statuses). */
+export interface ApiWorkImage {
+  id: string;
+  url?: string | null;
+  image_url?: string | null;
+  caption?: string | null;
+  sort_order?: number | null;
+  status?: ApiWorkImageStatus | null;
+  rejection_reason?: string | null;
+  created_at?: string | null;
+}
+
+/** Guest-safe approved past-work tile on public provider payloads. */
+export interface ApiPastWorkImage {
+  id: string;
+  url?: string | null;
+  image_url?: string | null;
+  caption?: string | null;
+  sort_order?: number | null;
+}
+
 export interface ApiProvider {
   id: string;
   full_name?: string | null;
@@ -64,6 +89,14 @@ export interface ApiProvider {
   accepts_contact_requests?: boolean | null;
   telegram_opt_in?: boolean | null;
   voice_calls_opt_in?: boolean | null;
+  /** True when the provider has ≥1 approved past-work image (graceful when absent). */
+  has_past_work?: boolean | null;
+  location_scope?: ApiLocationScope | null;
+  region_slug?: string | null;
+  city_name?: string | null;
+  /** Approved past-work only on public detail; never pending/rejected/removed. */
+  past_work?: ApiPastWorkImage[] | null;
+  work_images?: ApiPastWorkImage[] | null;
 }
 
 /**
@@ -148,6 +181,10 @@ export interface ApiProviderSessionProvider {
   created_at?: string | null;
   provider_type?: 'individual' | 'business' | null;
   engagement_types?: ('temporary' | 'permanent')[] | null;
+  location_scope?: ApiLocationScope | null;
+  region_slug?: string | null;
+  city_name?: string | null;
+  has_past_work?: boolean | null;
 }
 
 /** GET/PATCH /providers/me response row. */
@@ -155,6 +192,7 @@ export interface ApiProviderAccount extends ApiProviderSessionProvider {
   phone_verified?: boolean;
   national_id_number?: string | null;
   kyc_status?: 'pending' | 'submitted' | 'verified' | 'rejected';
+  work_images?: ApiWorkImage[] | null;
 }
 
 export interface ApiProviderSessionResult {

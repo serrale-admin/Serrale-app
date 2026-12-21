@@ -21,7 +21,9 @@
       "bundleIdentifier": "et.serrale.basic",
       "buildNumber": "1",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "SERRALE needs photo access so providers can add a cover photo and past-work images to their listing. / ሰራሌ ባለሙያዎች የመገለጫ ሽፋን ፎቶ እና ያለፉ ስራ ምስሎች እንዲጨምሩ የፎቶ መዳረሻ ያስፈልገዋል።",
+        "NSCameraUsageDescription": "SERRALE needs camera access so providers can take a cover photo or past-work image for their listing. / ሰራሌ ባለሙያዎች የመገለጫ ሽፋን ወይም ያለፈ ስራ ፎቶ እንዲያነሱ የካሜራ መዳረሻ ያስፈልገዋል።"
       }
     },
     "android": {
@@ -30,7 +32,12 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon-square.png",
         "backgroundColor": "#075539"
-      }
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -40,6 +47,13 @@
       "expo-router",
       "expo-font",
       "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SERRALE needs photo access so providers can add a cover photo and past-work images to their listing. / ሰራሌ ባለሙያዎች የመገለጫ ሽፋን ፎቶ እና ያለፉ ስራ ምስሎች እንዲጨምሩ የፎቶ መዳረሻ ያስፈልገዋል።",
+          "cameraPermission": "SERRALE needs camera access so providers can take a cover photo or past-work image for their listing. / ሰራሌ ባለሙያዎች የመገለጫ ሽፋን ወይም ያለፈ ስራ ፎቶ እንዲያነሱ የካሜራ መዳረሻ ያስፈልገዋል።"
+        }
+      ],
       [
         "expo-build-properties",
         {

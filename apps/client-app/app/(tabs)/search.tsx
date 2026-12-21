@@ -34,7 +34,9 @@ export default function CategoriesScreen() {
   const router = useRouter();
   const labels = useLabels();
   const area = useAppStore((s) => s.area);
-  const setArea = useAppStore((s) => s.setArea);
+  const regionSlug = useAppStore((s) => s.regionSlug);
+  const cityName = useAppStore((s) => s.cityName);
+  const setLocation = useAppStore((s) => s.setLocation);
   const am = useAppStore((s) => s.lang) === 'am';
 
   const [query, setQuery] = useState('');
@@ -208,7 +210,15 @@ export default function CategoriesScreen() {
         </View>
       </ScrollView>
 
-      <LocationSheet visible={showLocation} onClose={() => setShowLocation(false)} value={area} onSelect={setArea} />
+      <LocationSheet
+        visible={showLocation}
+        onClose={() => setShowLocation(false)}
+        value={area}
+        regionSlug={regionSlug}
+        cityName={cityName}
+        onSelect={() => {}}
+        onSelectLocation={setLocation}
+      />
       <CategoryFilterSheet
         visible={showFilters}
         categories={source}

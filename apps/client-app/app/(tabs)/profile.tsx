@@ -135,9 +135,15 @@ export default function ProfileScreen() {
                 onPress: () => router.push('/notifications'),
               } as Row,
               {
-                label: 'Contact inbox',
+                label: labels.contactApproval.inboxTitle,
                 icon: 'ph-tray',
                 onPress: () => router.push('/provider/inbox'),
+              } as Row,
+              {
+                label: labels.contactApproval.preferencesNav,
+                icon: 'ph-sliders-horizontal',
+                onPress: () => router.push('/provider/approval-preferences'),
+                sub: labels.contactApproval.preferencesNavSub,
               } as Row,
               {
                 label: 'Shared requests',
@@ -154,7 +160,7 @@ export default function ProfileScreen() {
                 onPress: () => router.push('/notifications'),
               } as Row,
               {
-                label: 'Contact history',
+                label: labels.contactApproval.historyTitle,
                 icon: 'ph-clock',
                 onPress: () => router.push('/customer/contact-history'),
               } as Row,

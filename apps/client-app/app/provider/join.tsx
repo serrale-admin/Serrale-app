@@ -30,6 +30,7 @@ import {
 import LocationSheet from '../../src/components/LocationSheet';
 import OtpInput from '../../src/components/OtpInput';
 import ScreenHeader from '../../src/components/ScreenHeader';
+import TelegramLinkCard from '../../src/components/TelegramLinkCard';
 import { CATS, JOIN_AREAS } from '../../src/data/mock';
 import { areaLabel, categoryLabel } from '../../src/lib/directory-display';
 import { presentError } from '../../src/lib/error-presentation';
@@ -581,6 +582,9 @@ export default function ProviderJoinScreen() {
               <Icon name="ph-check-circle" size={32} color={colors.gold} weight="fill" />
               <Text style={styles.successTitle}>{t.successTitle}</Text>
               <Text style={styles.successText}>{t.successText}</Text>
+              <View style={styles.successTelegram}>
+                <TelegramLinkCard compact />
+              </View>
               <Button label={t.backToProfile} variant="gold" onPress={() => router.replace('/(tabs)/profile')} fullWidth />
             </LinearGradient>
           )}
@@ -821,4 +825,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 6,
   },
+  successTelegram: { alignSelf: 'stretch', marginVertical: 8 },
 });

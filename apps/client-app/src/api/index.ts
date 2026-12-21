@@ -58,11 +58,19 @@ export const ensureCustomerSessionFromProvider = impl.ensureCustomerSessionFromP
 export const registerProvider = impl.registerProvider;
 export const createContactRequest = impl.createContactRequest;
 export const fetchProviderContactInbox = impl.fetchProviderContactInbox;
+export const fetchProviderContactRequest = impl.fetchProviderContactRequest;
 export const acceptContactRequest = impl.acceptContactRequest;
 export const declineContactRequest = impl.declineContactRequest;
+export const actOnContactRequestFromPush = impl.actOnContactRequestFromPush;
 export const fetchContactActivity = impl.fetchContactActivity;
+export const fetchCustomerContactRequestDetail = impl.fetchCustomerContactRequestDetail;
 export const saveContactPreferences = impl.saveContactPreferences;
 export const getNearbyByCoords = impl.getNearbyByCoords;
+export const fetchApprovalPreferences = impl.fetchApprovalPreferences;
+export const updateApprovalPreferences = impl.updateApprovalPreferences;
+export const fetchTelegramLinkStatus = impl.fetchTelegramLinkStatus;
+export const mintTelegramLinkToken = impl.mintTelegramLinkToken;
+export const revokeTelegramLink = impl.revokeTelegramLink;
 
 
 export type { Page, CategoryGroup, CreatedRequest, OtpChallenge, OtpPurpose, VerifyResult, SearchSuggestion } from './shared';

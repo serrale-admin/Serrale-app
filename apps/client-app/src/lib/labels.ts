@@ -519,6 +519,84 @@ export interface Labels {
     onWhatsapp: string;
     openWhatsapp: string;
   };
+  /** Contact-request approval (provider prefs, Telegram, inbox, customer timeline). */
+  contactApproval: {
+    inboxTitle: string;
+    inboxLoginTitle: string;
+    inboxLoginText: string;
+    inboxEmptyTitle: string;
+    inboxEmptyText: string;
+    accept: string;
+    decline: string;
+    acceptedToast: string;
+    declinedToast: string;
+    acceptFailed: string;
+    declineFailed: string;
+    expiredBadge: string;
+    pausedBadge: string;
+    blockedBadge: string;
+    alreadyActedBadge: string;
+    actionsDisabled: string;
+    countdown: string; // unused template hint — use formatCountdown
+    preferencesTitle: string;
+    preferencesNav: string;
+    preferencesNavSub: string;
+    approvalMode: string;
+    modeRequestFirst: string;
+    modeRequestFirstHelp: string;
+    modeAutoApprove: string;
+    modeAutoApproveHelp: string;
+    modePaused: string;
+    modePausedHelp: string;
+    channelsTitle: string;
+    channelTelegram: string;
+    channelPush: string;
+    channelSms: string;
+    quietHours: string;
+    quietHoursHelp: string;
+    quietHoursOn: string;
+    quietHoursOff: string;
+    dailyCap: string;
+    dailyCapHelp: string; // {cap}
+    prefsSaved: string;
+    prefsSaveFailed: string;
+    prefsUnavailable: string;
+    telegramTitle: string;
+    telegramLinked: string;
+    telegramUnlinked: string;
+    telegramPending: string;
+    telegramRevoked: string;
+    telegramCtaLink: string;
+    telegramCtaRebind: string;
+    telegramCtaRevoke: string;
+    telegramHelp: string;
+    telegramOpenFailed: string;
+    telegramMintFailed: string;
+    telegramRevokedToast: string;
+    telegramBotOff: string;
+    historyTitle: string;
+    historyLoginTitle: string;
+    historyLoginText: string;
+    historyEmptyTitle: string;
+    historyEmptyText: string;
+    timelineTitle: string;
+    timelineSent: string;
+    timelineNotified: string;
+    timelineReminded: string;
+    timelineAccepted: string;
+    timelineDeclined: string;
+    timelineCounter: string;
+    timelineExpired: string;
+    revealTitle: string;
+    revealReady: string;
+    revealExpires: string; // {when}
+    revealUnavailable: string;
+    revealRevoked: string;
+    revealCall: string;
+    revealWhatsapp: string;
+    verifiedCustomer: string;
+    featureComingSoon: string;
+  };
   banner: {
     slide1Title: string;
     slide1Sub: string;
@@ -1288,6 +1366,115 @@ export function labelsFor(lang: Lang): Labels {
       messageTitle: am ? '{name}ን መልእክት ላክ' : 'Message {name}',
       onWhatsapp: am ? 'በ WhatsApp' : 'on WhatsApp',
       openWhatsapp: am ? 'WhatsApp ክፈት' : 'Open WhatsApp',
+    },
+    contactApproval: {
+      inboxTitle: am ? 'የእውቂያ ጥያቄዎች' : 'Contact inbox',
+      inboxLoginTitle: am ? 'የባለሙያ መግቢያ ያስፈልጋል' : 'Provider login required',
+      inboxLoginText: am
+        ? 'የግል የእውቂያ ጥያቄዎችን ለማየት እንደ ባለሙያ ይግቡ።'
+        : 'Log in as a provider to see private contact requests.',
+      inboxEmptyTitle: am ? 'ምንም በመጠባበቅ ላይ ያለ ጥያቄ የለም' : 'No pending requests',
+      inboxEmptyText: am
+        ? 'ደንበኞች እውቂያ ሲጠይቁ፣ እዚህ ለመቀበል ወይም ለመከልከል ይታያሉ።'
+        : 'When customers request contact, they appear here for accept or decline.',
+      accept: am ? 'ተቀበል' : 'Accept',
+      decline: am ? 'አትቀበል' : 'Decline',
+      acceptedToast: am ? 'ጥያቄ ተቀብሏል' : 'Request accepted',
+      declinedToast: am ? 'ጥያቄ ተከልክሏል' : 'Request declined',
+      acceptFailed: am ? 'መቀበል አልተቻለም' : 'Could not accept',
+      declineFailed: am ? 'መከልከል አልተቻለም' : 'Could not decline',
+      expiredBadge: am ? 'ጊዜው አልፏል' : 'Expired',
+      pausedBadge: am ? 'ለጊዜው ቆሟል' : 'Paused',
+      blockedBadge: am ? 'ታግዷል' : 'Blocked',
+      alreadyActedBadge: am ? 'ተሰርቷል' : 'Already handled',
+      actionsDisabled: am
+        ? 'ይህን ጥያቄ ማጽደቅ ወይም መከልከል አይቻልም።'
+        : 'Accept and decline are unavailable for this request.',
+      countdown: am ? 'የሚቀረው ጊዜ' : 'Time left',
+      preferencesTitle: am ? 'የማጽደቂያ ምርጫዎች' : 'Approval preferences',
+      preferencesNav: am ? 'የእውቂያ ማጽደቂያ' : 'Contact approval',
+      preferencesNavSub: am
+        ? 'ሁነታ፣ ማሳወቂያ ቻናሎች እና ጸጥታ ሰዓቶች'
+        : 'Mode, alert channels, and quiet hours',
+      approvalMode: am ? 'የማጽደቂያ ሁነታ' : 'Approval mode',
+      modeRequestFirst: am ? 'መጀመሪያ ጠይቅ' : 'Request first',
+      modeRequestFirstHelp: am
+        ? 'እያንዳንዱን ጥያቄ እርስዎ ያጸድቃሉ። በደረጃ/ደረጃ ላይ ምንም ቅጣት የለም።'
+        : 'You approve each request. No ranking penalty for staying request-first.',
+      modeAutoApprove: am ? 'የተረጋገጡን በራስ አጽድቅ' : 'Auto-approve verified',
+      modeAutoApproveHelp: am
+        ? 'በስልክ የተረጋገጡ ደንበኞችን ብቻ፣ በዕለታዊ ገደብ ውስጥ፣ በራስ ያጸድቃል።'
+        : 'Only phone-verified customers within your daily caps are auto-approved.',
+      modePaused: am ? 'ለጊዜው አቁም' : 'Paused',
+      modePausedHelp: am
+        ? 'አዲስ ጥያቄዎችን ለጊዜው አታሳይ — በማንኛውም ጊዜ መቀጠል ይችላሉ።'
+        : 'Temporarily stop new contact requests — you can resume anytime.',
+      channelsTitle: am ? 'የማሳወቂያ ቻናሎች' : 'Alert channels',
+      channelTelegram: am ? 'ቴሌግራም' : 'Telegram',
+      channelPush: am ? 'የመተግበሪያ ማሳወቂያ' : 'Push',
+      channelSms: am ? 'ኤስኤምኤስ' : 'SMS',
+      quietHours: am ? 'ጸጥታ ሰዓቶች' : 'Quiet hours',
+      quietHoursHelp: am
+        ? 'በጸጥታ ሰዓቶች ውስጥ አስቸኳይ ያልሆኑ ማሳወቂያዎች ይቆያሉ።'
+        : 'Non-urgent alerts pause during quiet hours.',
+      quietHoursOn: am ? 'በርቷል' : 'On',
+      quietHoursOff: am ? 'ጠፍቷል' : 'Off',
+      dailyCap: am ? 'ዕለታዊ የማሳወቂያ ገደብ' : 'Daily alert cap',
+      dailyCapHelp: am
+        ? 'በቀን እስከ {cap} ማሳወቂያዎች።'
+        : 'Up to {cap} alerts per day.',
+      prefsSaved: am ? 'ምርጫዎች ተቀምጠዋል' : 'Preferences saved',
+      prefsSaveFailed: am ? 'ምርጫዎችን ማስቀመጥ አልተቻለም' : 'Could not save preferences',
+      prefsUnavailable: am
+        ? 'የማጽደቂያ ምርጫዎች ገና አልተገኙም።'
+        : 'Approval preferences are not available yet.',
+      telegramTitle: am ? 'ቴሌግራም አገናኝ' : 'Telegram link',
+      telegramLinked: am ? 'ቴሌግራም ተገናኝቷል' : 'Telegram linked',
+      telegramUnlinked: am ? 'ቴሌግራም አልተገናኘም' : 'Telegram not linked',
+      telegramPending: am ? 'ማገናኘት በመጠባበቅ ላይ…' : 'Link pending…',
+      telegramRevoked: am ? 'ቴሌግራም ተሰርዟል — እንደገና ያገናኙ' : 'Telegram revoked — link again',
+      telegramCtaLink: am ? 'ቴሌግራም አገናኝ' : 'Link Telegram',
+      telegramCtaRebind: am ? 'እንደገና አገናኝ' : 'Rebind Telegram',
+      telegramCtaRevoke: am ? 'አገናኝ አቋርጥ' : 'Unlink Telegram',
+      telegramHelp: am
+        ? 'ከቴሌግራም በአንድ መታ ተቀበል/አትቀበል — ስልክ ቁጥር በመልእክት አይታይም።'
+        : 'One-tap Accept/Decline in Telegram — phone numbers never appear in the message.',
+      telegramOpenFailed: am ? 'ቴሌግራም መክፈት አልተቻለም' : 'Could not open Telegram',
+      telegramMintFailed: am ? 'የማገናኘት አገናኝ ማግኘት አልተቻለም' : 'Could not start Telegram link',
+      telegramRevokedToast: am ? 'ቴሌግራም አገናኝ ተቋርጧል' : 'Telegram unlinked',
+      telegramBotOff: am
+        ? 'የቴሌግራም ቦት ገና አልተዋቀረም። በቅርቡ ይገኛል።'
+        : 'Telegram bot is not configured yet. Coming soon.',
+      historyTitle: am ? 'የእውቂያ ታሪክ' : 'Contact history',
+      historyLoginTitle: am ? 'መግባት ያስፈልጋል' : 'Sign in required',
+      historyLoginText: am
+        ? 'የግል የእውቂያ ታሪክዎን ለማየት በደንበኛ ስልክዎ ይግቡ።'
+        : 'Log in with your customer phone to see private contact history.',
+      historyEmptyTitle: am ? 'እስካሁን የእውቂያ እንቅስቃሴ የለም' : 'No contact activity yet',
+      historyEmptyText: am
+        ? 'ከባለሙያ ጋር እውቂያ ሲጠይቁ ዝመናዎች እዚህ ይታያሉ።'
+        : 'When you request contact with a provider, updates appear here.',
+      timelineTitle: am ? 'ሁኔታ' : 'Status',
+      timelineSent: am ? 'ተልኳል' : 'Sent',
+      timelineNotified: am ? 'ባለሙያው ተነግሮታል' : 'Provider notified',
+      timelineReminded: am ? 'አስታዋሽ ተልኳል' : 'Reminded',
+      timelineAccepted: am ? 'ተቀብሏል' : 'Accepted',
+      timelineDeclined: am ? 'ተከልክሏል' : 'Declined',
+      timelineCounter: am ? 'ተቃራኒ ሀሳብ' : 'Counter proposed',
+      timelineExpired: am ? 'ጊዜው አልፏል' : 'Expired',
+      revealTitle: am ? 'እውቂያ ይክፈቱ' : 'Reveal contact',
+      revealReady: am
+        ? 'ባለሙያው ተቀብሏል — ለተወሰነ ጊዜ እውቂያ ይገኛል።'
+        : 'Provider accepted — contact is available for a limited time.',
+      revealExpires: am ? 'እስከ {when} ይገኛል' : 'Available until {when}',
+      revealUnavailable: am
+        ? 'እውቂያ እስከሚቀበሉ ድረስ አይታይም።'
+        : 'Contact stays hidden until the provider accepts.',
+      revealRevoked: am ? 'እውቂያ ተሰርዟል' : 'Contact access was revoked',
+      revealCall: am ? 'ደውል' : 'Call',
+      revealWhatsapp: am ? 'WhatsApp' : 'WhatsApp',
+      verifiedCustomer: am ? 'የተረጋገጠ ደንበኛ' : 'Verified customer',
+      featureComingSoon: am ? 'በቅርቡ ይመጣል' : 'Coming soon',
     },
     banner: {
       slide1Title: am ? 'የተረጋገጡ፣ በአስተዳዳሪ የተገመገሙ ባለሙያዎች' : 'Verified, admin-reviewed pros',
